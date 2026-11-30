@@ -132,10 +132,34 @@ function portItemUpdate(el){
 // ══ "HOW MUCH TO INVEST" ALLOCATOR ══
 // Splits an amount to invest across a portfolio's securities by their % יעד.
 function updateInvestPlan(pi,val){
-  if(!D.portfolios[pi])return;
-  D.portfolios[pi].investAmt=val;
+  const port=D.portfolios[pi];
+  if(!port)return;
+  port.investAmt=val;
+  // Typing an amount fixes the plan to today's values (beta): see portPlanFrozen.
+  if(portPlanFrozen()){if((parseFloat(String(val).replace(/,/g,''))||0)>0)portSnapBase(port);else portClearBase(port);}
   renderInvestBreakdown(pi);
   markDirty();
+}
+// ── A fixed plan (Tom, 2026-11-30, v=174, beta) ──
+// The split used to follow the "שווי נוכחי" column live, so once the client typed in the value after
+// making the first deposit, the plan for the other securities changed and the deposits no longer added
+// up. Now the split is computed from the values as they were when the amount was typed (investBase),
+// and each row shows ✓ once its value has grown by the planned deposit.
+function portPlanFrozen(){return isBeta();}
+function portSnapBase(port){
+  port.investBase=(port.items||[]).map(it=>({name:(it.name||'').trim(),v:portItemILS(it)}));
+  port.investBaseAt=new Date().toISOString();
+}
+function portClearBase(port){delete port.investBase;delete port.investBaseAt;}
+function portReplan(pi){
+  const port=D.portfolios[pi];if(!port)return;
+  portSnapBase(port);renderInvestBreakdown(pi);markDirty();
+}
+function portPlanDone(pi){
+  const port=D.portfolios[pi];if(!port)return;
+  port.investAmt='';portClearBase(port);
+  const el=document.getElementById('invest-amt-'+pi);if(el)el.value='';
+  renderInvestBreakdown(pi);markDirty();
 }
 function renderInvestBreakdown(pi){
   const el=document.getElementById('invest-breakdown-'+pi);
@@ -163,11 +187,16 @@ function portInvestPlanHtml(pi){
   const raw=(port.items||[]).filter(it=>(it.name||'').trim()&&(parseFloat(it.targetPct)||0)>0);
   if(!raw.length)return '<div style="font-size:12px;color:var(--t3)">מלאו "% יעד" לניירות, ונראה כמה להפקיד בכל אחד.</div>';
   const totalPct=raw.reduce((s,it)=>s+(parseFloat(it.targetPct)||0),0);
-  const items=raw.map(it=>({name:it.name,pct:parseFloat(it.targetPct)||0,t:(parseFloat(it.targetPct)||0)/totalPct,cur:portItemILS(it)}));
+  const amt=parseFloat(String(port.investAmt||'').replace(/,/g,''))||0;
+  // With an amount typed, the plan is computed from the values saved when it was typed (portPlanFrozen);
+  // p.now is the value today, used only to see which deposits were already made.
+  const frozen=portPlanFrozen()&&amt>0;
+  if(frozen&&!Array.isArray(port.investBase))portSnapBase(port); // an amount saved before v=174
+  const baseOf=it=>{const b=frozen&&port.investBase.find(x=>x.name===(it.name||'').trim());return b?b.v:portItemILS(it);};
+  const items=raw.map(it=>({name:it.name,pct:parseFloat(it.targetPct)||0,t:(parseFloat(it.targetPct)||0)/totalPct,cur:baseOf(it),now:portItemILS(it)}));
   const T=items.reduce((s,p)=>s+p.cur,0);
   // what a full balance takes: the total at which no security is above its target share
   const full=Math.max(0,Math.max(...items.map(p=>p.t?p.cur/p.t:0))-T);
-  const amt=parseFloat(String(port.investAmt||'').replace(/,/g,''))||0;
   const pctWarn=Math.abs(totalPct-100)>1?`<div style="font-size:11.5px;color:var(--amber);margin-top:6px">⚠️ סך אחוזי היעד הוא ${+totalPct.toFixed(1)}% ולא 100%, אז חישבנו לפי היחס ביניהם.</div>`:'';
   const box=html=>`<div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 13px">${html}${pctWarn}</div>`;
   const pctOf=(v,tot)=>tot>0?(v/tot*100).toFixed(1)+'%':'—';
@@ -179,13 +208,27 @@ function portInvestPlanHtml(pi){
       <button onclick="portUseFullBalance(${pi},${full})" style="margin-top:7px;background:none;border:1px solid var(--teal-border);color:var(--teal);border-radius:8px;padding:5px 12px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer">להשתמש בסכום הזה</button>`);
   }
   const d=portAllocate(items,amt),T1=T+amt;
-  const rows=items.map((p,i)=>({p,d:d[i]})).sort((a,b)=>b.d-a.d).map(({p,d})=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border)">
-      <span style="min-width:0"><span style="color:var(--white);font-weight:700">${esc(p.name)}</span><br><span style="color:var(--t3);font-size:11px">${pctOf(p.cur,T)} עכשיו → ${pctOf(p.cur+d,T1)} אחרי · יעד ${p.pct}%</span></span>
-      <span style="white-space:nowrap;font-weight:800;color:${d>=1?'var(--teal)':'var(--t3)'}">${d>=1?'הפקד '+fmt(d):'לא צריך'}</span></div>`).join('');
-  const foot=amt+0.5>=full
+  // a planned deposit counts as made once the value grew by ~90% of it (prices move a little meanwhile)
+  const isDone=(p,d)=>frozen&&d>=1&&p.now-p.cur>=d*0.9;
+  const rows=items.map((p,i)=>({p,d:d[i]})).sort((a,b)=>b.d-a.d).map(({p,d})=>{
+    const done=isDone(p,d);
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border)">
+      <span style="min-width:0"><span style="color:var(--white);font-weight:700">${esc(p.name)}</span><br><span style="color:var(--t3);font-size:11px">${pctOf(p.cur,T)} ${frozen?'לפני':'עכשיו'} → ${pctOf(p.cur+d,T1)} אחרי · יעד ${p.pct}%</span></span>
+      <span style="white-space:nowrap;font-weight:800;color:${done?'var(--green)':d>=1?'var(--teal)':'var(--t3)'}">${done?'✓ הופקד '+fmt(d):d>=1?'הפקד '+fmt(d):'לא צריך'}</span></div>`;}).join('');
+  const toDo=items.map((p,i)=>({p,d:d[i]})).filter(x=>x.d>=1);
+  const allDone=frozen&&toDo.length>0&&toDo.every(x=>isDone(x.p,x.d));
+  const foot=allDone
+    ?`<div style="font-size:12px;color:var(--green);margin-top:7px;font-weight:700">✅ כל ההפקדות בוצעו.</div>`
+    :amt+0.5>=full
     ?`<div style="font-size:12px;color:var(--green);margin-top:7px">✅ אחרי ההפקדה התיק באיזון${amt-full>=1?`. מה שנשאר מעבר לאיזון (${fmt(amt-full)}) מתחלק לפי אחוזי היעד`:''}.</div>`
     :`<div style="font-size:12px;color:var(--t2);margin-top:7px">הסכום מקרב את התיק לאיזון. לאיזון מלא צריך בסך הכל ${fmt(full)}.</div>`;
-  return box(rows+foot);
+  const btn='background:none;border:1px solid var(--teal-border);color:var(--teal);border-radius:8px;padding:5px 12px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer';
+  const fixed=frozen?`<div style="font-size:11.5px;color:var(--t3);line-height:1.7;margin-top:8px">📌 החלוקה חושבה לפי השווי${port.investBaseAt?' ב־'+fmtDate(port.investBaseAt):''}, ולא משתנה כשמעדכנים את השווי הנוכחי אחרי כל הפקדה.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px">
+        ${allDone?`<button onclick="portPlanDone(${pi})" style="${btn}">סיימתי, לנקות את הסכום</button>`:''}
+        <button onclick="portReplan(${pi})" style="${btn};border-color:var(--border);color:var(--t2)">לחשב מחדש לפי השווי של היום</button>
+      </div>`:'';
+  return box(rows+foot+fixed);
 }
 
 // A portfolio item's value converted to ₪ (used only for allocation %/charts).
