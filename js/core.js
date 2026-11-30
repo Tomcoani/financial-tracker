@@ -79,7 +79,16 @@ let nwColHidden={};  // column index → true when collapsed
 function g(m,f){return D?.settings?.gender==='female'?f:m;}
 
 function nw6(n){return Array(n||D?.nwPeriodsCount||6).fill('');}
+// A new account starts with 3 net-worth periods (Tom, 2026-11-30, v=173; was 6 empty ones): the first is
+// the month it was opened, then every 6 months, the same spacing the first-date auto-fill uses.
+const NW_START_PERIODS=3;
+function nwStartPeriods(){
+  const d=new Date();let m=d.getMonth()+1,y=d.getFullYear();const out=[];
+  for(let i=0;i<NW_START_PERIODS;i++){out.push(m+'/'+y);m+=6;if(m>12){m-=12;y++;}}
+  return out;
+}
 function defData(){
+  const nv=()=>nw6(NW_START_PERIODS);
   return {
     monthly:'',future:'',penNotes:'',gnotes:'',cfZero:'',cfBalance:'',cfExpenses:'',cfCurrency:'ILS',cfFixedExpenses:[],cfCredit:'',cfLastUpdated:'',
     settings:{displayName:'',email:'',age:'',notifyEmail:'',gender:'male'},
@@ -92,15 +101,15 @@ function defData(){
       {name:'פנסיה מקיפה',amount:'',date:'',house:'',feesDeposit:'',feesAccum:'',tracks:[{name:'',pct:''}]},
       {name:'קרן השתלמות',amount:'',date:'',house:'',feesDeposit:'0',feesAccum:'',tracks:[{name:'',pct:''}]}
     ],
-    nwPeriods:['','','','','',''],
+    nwPeriods:nwStartPeriods(),
     exchangeRates:{ILS:1,USD:3.7,EUR:4.0,GBP:4.7},
     ratesUpdated:null,
-    nwPeriodsCount:6,
+    nwPeriodsCount:NW_START_PERIODS,
     nwData:{
-      assets:{rows:[{name:'שווי בית',vals:nw6()},{name:'עו"ש ומזומן',vals:nw6()},{name:'רכב',vals:nw6()}]},
-      investments:{rows:[{name:'שוק ההון',vals:nw6()},{name:'פנסיה',vals:nw6()},{name:'קרן השתלמות',vals:nw6()}]},
-      savings:{rows:[{name:'קרן חירום',vals:nw6()}]},
-      debts:{rows:[{name:'משכנתא',vals:nw6()},{name:'הלוואה',vals:nw6()}]}
+      assets:{rows:[{name:'שווי בית',vals:nv()},{name:'עו"ש ומזומן',vals:nv()},{name:'רכב',vals:nv()}]},
+      investments:{rows:[{name:'שוק ההון',vals:nv()},{name:'פנסיה',vals:nv()},{name:'קרן השתלמות',vals:nv()}]},
+      savings:{rows:[{name:'קרן חירום',vals:nv()}]},
+      debts:{rows:[{name:'משכנתא',vals:nv()},{name:'הלוואה',vals:nv()}]}
     },
     portfolios:[
       {id:1,brokerName:'',items:[{name:'',category:'מניות חו"ל',value:'',targetPct:''}]}
