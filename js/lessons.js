@@ -188,7 +188,7 @@ async function lsnShow(n){
 // ── Personal notes per summary (Tom, 2026-12-01, v=175, beta) ──
 // Each client writes their own notes under a summary; saved in their data (D.lessonNotes[n]), so only
 // they see them. The summary card in "כלים" shows "📝 יש לך הערות" when a lesson has notes.
-function lsnNotesOn(){return typeof isBeta==='function'&&isBeta();}
+function lsnNotesOn(){return true;} // released to everyone (Tom, 2026-12-01, v=176)
 function lsnNotesHtml(n){
   const v=String((D.lessonNotes||{})[n]||'');
   return `<div class="card" id="lsn-notes" style="margin-top:16px">

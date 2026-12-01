@@ -29,7 +29,7 @@ function penCmp(a,b){
 // and nothing was typed there in the last PEN_IDLE_MS.
 const PEN_RESORT_MS=3*60*1000,PEN_IDLE_MS=30*1000;
 let _penOrder=null,_penOrderAt=0,_penTypedAt=0;
-function penHoldOn(){return typeof isBeta==='function'&&isBeta();}
+function penHoldOn(){return true;} // released to everyone (Tom, 2026-12-01, v=176)
 function penSortedIdx(){return (D.pension||[]).map((p,i)=>[p,i]).sort(penCmp).map(x=>x[1]);}
 setInterval(()=>{
   if(!penHoldOn()||!_penOrder||Date.now()-_penOrderAt<=PEN_RESORT_MS||Date.now()-_penTypedAt<PEN_IDLE_MS)return;

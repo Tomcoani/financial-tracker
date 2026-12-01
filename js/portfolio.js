@@ -111,7 +111,7 @@ function renderPortfolio(){
 // The sum under the column updates while typing (green at 100%). Each portfolio is ordered from the
 // highest target to the lowest (no target last), only when the tab is drawn, so a row never jumps
 // away while its target is being typed.
-function portTargetsOn(){return isBeta();}
+function portTargetsOn(){return true;} // released to everyone (Tom, 2026-12-01, v=176)
 function portTargetSumHtml(items){
   const filled=(items||[]).filter(it=>String(it.targetPct||'').trim()!=='');
   if(!filled.length)return '<span style="color:var(--t3)">—</span>';
@@ -170,7 +170,7 @@ function updateInvestPlan(pi,val){
 // making the first deposit, the plan for the other securities changed and the deposits no longer added
 // up. Now the split is computed from the values as they were when the amount was typed (investBase),
 // and each row shows ✓ once its value has grown by the planned deposit.
-function portPlanFrozen(){return isBeta();}
+function portPlanFrozen(){return true;} // released to everyone (Tom, 2026-12-01, v=176)
 function portSnapBase(port){
   port.investBase=(port.items||[]).map(it=>({name:(it.name||'').trim(),v:portItemILS(it)}));
   port.investBaseAt=new Date().toISOString();
