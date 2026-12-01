@@ -31,6 +31,7 @@ function renderPortfolio(){
     holder.innerHTML=portTransferBannerHtml(D.pendingPortfolioTransfer);
     if(holder.firstElementChild)container.appendChild(holder.firstElementChild);
   }
+  if(portTargetsOn()){D.portfolios.forEach(portSortByTarget);D.portfolio=D.portfolios.flatMap(p=>p.items||[]);}
   D.portfolios.forEach((port,pi)=>{
     const portTotal=(port.items||[]).reduce((s,it)=>s+portItemILS(it),0);
     const collapsed=_collapsedPorts.has(pi);
@@ -80,6 +81,11 @@ function renderPortfolio(){
         <button class="bdel" onclick="delPortItem(${pi},${ii})">×</button>
       </div>`;
     });
+    // The sum of the "% יעד" column, under it (beta)
+    if(portTargetsOn())html+=`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:4px;align-items:center">
+        <div></div><div></div><div></div><div style="text-align:center;font-size:11px;color:var(--t3);font-weight:700">סה"כ יעד</div>
+        <div id="port-tsum-${pi}" style="text-align:center;font-size:13px;font-weight:800">${portTargetSumHtml(port.items)}</div><div></div>
+      </div>`;
     // Total row(s) — shown in each currency actually used, without conversion.
     html+=`<div id="port-sum-wrap-${pi}" style="margin-top:4px;padding-top:9px;border-top:1px solid var(--teal-border)">${portSumHtml(port.items)}</div>`;
     html+=`<button class="btnadd" onclick="addPortItem(${pi})" style="margin-top:6px">+ הוספת נייר ערך</button>`;
@@ -101,6 +107,23 @@ function renderPortfolio(){
   });
   updatePortStats();
 }
+// ── "% יעד" total + order by target (Tom, 2026-12-01, v=175, beta) ──
+// The sum under the column updates while typing (green at 100%). Each portfolio is ordered from the
+// highest target to the lowest (no target last), only when the tab is drawn, so a row never jumps
+// away while its target is being typed.
+function portTargetsOn(){return isBeta();}
+function portTargetSumHtml(items){
+  const filled=(items||[]).filter(it=>String(it.targetPct||'').trim()!=='');
+  if(!filled.length)return '<span style="color:var(--t3)">—</span>';
+  const s=filled.reduce((a,it)=>a+(parseFloat(it.targetPct)||0),0);
+  const ok=Math.abs(s-100)<0.05;
+  return `<span style="color:${ok?'var(--green)':'var(--amber)'}" title="${ok?'':'סך אחוזי היעד צריך להיות 100%'}">${+s.toFixed(2)}%${ok?' ✓':''}</span>`;
+}
+function portSortByTarget(port){
+  if(!port||!Array.isArray(port.items))return;
+  const key=it=>{const v=parseFloat(it&&it.targetPct);return isNaN(v)?-1:v;};
+  port.items=port.items.map((it,i)=>[it,i]).sort((a,b)=>key(b[0])-key(a[0])||a[1]-b[1]).map(x=>x[0]);
+}
 function portBrokerUpdate(el){
   const pi=+el.dataset.pi;
   if(!D.portfolios[pi])return;
@@ -118,6 +141,8 @@ function portItemUpdate(el){
   if(headerEl)headerEl.innerHTML=portHeaderTotalHtml(items);
   const sumWrap=document.getElementById('port-sum-wrap-'+pi);
   if(sumWrap)sumWrap.innerHTML=portSumHtml(items);
+  const tsum=document.getElementById('port-tsum-'+pi);
+  if(tsum)tsum.innerHTML=portTargetSumHtml(items);
   (D.portfolios[pi].items||[]).forEach((it,idx)=>{
     const pctEl=document.getElementById(`pct-${pi}-${idx}`);
     if(pctEl){const v=portItemILS(it);pctEl.textContent=portTotal>0&&v?(v/portTotal*100).toFixed(1)+'%':'—%';}

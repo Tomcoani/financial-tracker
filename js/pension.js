@@ -6,11 +6,39 @@ function renderPension(){
   // Always the same order (released to everyone, Tom, 2026-11-22, v=170), whatever order they were filled in — pension, gemel, study fund,
   // anything else, a product not named yet last (Tom: no own slot for ביטוח מנהלים). Display only: D.pension keeps its
   // order, every card keeps its own index (i). Within a kind, by name (בן זוג א before ב, קרן 1 before 2).
-  list.sort((a,b)=>penRank(a[0])-penRank(b[0])
-    ||(a[0].name||'').trim().localeCompare((b[0].name||'').trim(),'he',{numeric:true})||a[1]-b[1]);
+  if(penHoldOn()){
+    // (beta, v=175) Keep the order the cards had for PEN_RESORT_MS, so a card never jumps while it's being filled.
+    const n=list.length,stale=!_penOrder||Date.now()-_penOrderAt>PEN_RESORT_MS;
+    if(stale){_penOrder=penSortedIdx();_penOrderAt=Date.now();}
+    else{_penOrder=_penOrder.filter(i=>i<n);for(let i=0;i<n;i++)if(!_penOrder.includes(i))_penOrder.push(i);}
+    _penOrder.forEach(i=>el.appendChild(mkPen(D.pension[i],i)));
+    renderPenSum();return;
+  }
+  list.sort(penCmp);
   list.forEach(([p,i])=>el.appendChild(mkPen(p,i)));
   renderPenSum();
 }
+function penCmp(a,b){
+  return penRank(a[0])-penRank(b[0])
+    ||(a[0].name||'').trim().localeCompare((b[0].name||'').trim(),'he',{numeric:true})||a[1]-b[1];
+}
+// ── The order is refreshed at most every few minutes (Tom, 2026-12-01, v=175, beta) ──
+// Typing a name ("קרן השתלמות"...) used to move the card to its place as soon as the page redrew (blur of
+// a fee field, adding a track), in the middle of filling it. Now the cards keep their order, and every
+// minute a check puts them in order only if PEN_RESORT_MS passed, nobody is typing in the pension tab
+// and nothing was typed there in the last PEN_IDLE_MS.
+const PEN_RESORT_MS=3*60*1000,PEN_IDLE_MS=30*1000;
+let _penOrder=null,_penOrderAt=0,_penTypedAt=0;
+function penHoldOn(){return typeof isBeta==='function'&&isBeta();}
+function penSortedIdx(){return (D.pension||[]).map((p,i)=>[p,i]).sort(penCmp).map(x=>x[1]);}
+setInterval(()=>{
+  if(!penHoldOn()||!_penOrder||Date.now()-_penOrderAt<=PEN_RESORT_MS||Date.now()-_penTypedAt<PEN_IDLE_MS)return;
+  const el=document.getElementById('pension-list');if(!el||!el.offsetParent)return; // tab not shown: it sorts when drawn
+  if(el.contains(document.activeElement))return;
+  const want=penSortedIdx();
+  if(want.join()===_penOrder.join()){_penOrderAt=Date.now();return;}
+  _penOrder=null;renderPension();
+},60*1000);
 function penRank(p){
   const n=(p.name||'').trim();
   if(!n)return 4;
@@ -76,6 +104,7 @@ function mkPen(p,i){
 function pu(el){
   const i=+el.dataset.i,f=el.dataset.f;
   D.pension[i][f]=el.value;
+  _penTypedAt=Date.now();
   const badge=el.closest('.pen-card').querySelector('.pbadge');
   if(badge)badge.textContent=(parseFloat(D.pension[i].amount)||0)?fmt(parseFloat(D.pension[i].amount)):'';
   renderPenSum();autoSyncLocations();touchSection('pension');markDirty();
@@ -89,6 +118,7 @@ function trackUpdate(el){
   if(!D.pension[i].tracks)D.pension[i].tracks=[];
   if(!D.pension[i].tracks[ti])D.pension[i].tracks[ti]={name:'',pct:''};
   D.pension[i].tracks[ti][f]=el.value;
+  _penTypedAt=Date.now();
   markDirty();
 }
 function addTrack(i){
@@ -115,4 +145,9 @@ function renderPenSum(){
     <div class="stat"><label>סה"כ</label><div class="val va">${fmt(pen+keren+other)}</div></div>`;
 }
 function addPension(){D.pension.push({name:'',amount:'',date:'',house:'',feesDeposit:'',feesAccum:'',tracks:[{name:'',pct:''}]});renderPension();touchSection('pension');markDirty();}
-function delPen(i){D.pension.splice(i,1);renderPension();markDirty();}
+function delPen(i){
+  D.pension.splice(i,1);
+  // the held order refers to indices: drop the deleted card and shift the ones after it
+  if(_penOrder)_penOrder=_penOrder.filter(x=>x!==i).map(x=>x>i?x-1:x);
+  renderPension();markDirty();
+}

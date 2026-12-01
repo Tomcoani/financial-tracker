@@ -123,8 +123,10 @@ async function renderToolsLessons(){
     :'הסיכומים נפתחים אחד־אחד, אחרי כל מפגש בקורס. כבר היית במפגש והסיכום לא נפתח? אפשר לכתוב לתום.';
   const cards=LESSONS.map(l=>{
     const open=l.n<=vis;
+    const hasNote=open&&lsnNotesOn()&&String((D.lessonNotes||{})[l.n]||'').trim();
     return `<div class="lsn-card${open?'':' locked'}"${open?` onclick="lsnOpen(${l.n})"`:''}>
       ${open?'':`<span class="lock">🔒 ייפתח אחרי מפגש ${l.n}</span>`}
+      ${hasNote?`<span class="lock" style="color:var(--teal)">📝 יש לך הערות</span>`:''}
       <div class="no">מפגש ${String(l.n).padStart(2,'0')}</div>
       <div class="tt">${l.title}</div>
       <div class="ds">${l.ds}</div>
@@ -173,13 +175,38 @@ async function lsnShow(n){
   el.innerHTML=`<div class="lsn-bar">
       <button class="btnout" onclick="lsnBack()">→ חזרה לכלים</button>
       <span style="font-size:13px;color:var(--t3)">מפגש ${n} מתוך 6 · ${d.title||meta.title}</span>
+      ${lsnNotesOn()?`<a href="#" onclick="lsnNotesJump();return false" style="font-size:13px;color:var(--teal);font-weight:700;text-decoration:none">📝 ההערות שלי</a>`:''}
     </div>
     <article class="lsn">${d.html||''}</article>
+    ${lsnNotesOn()?lsnNotesHtml(n):''}
     ${typeof ctLessonCta==='function'?ctLessonCta(n):''}
     <div class="lsn-nav">${prev}${next}</div>`;
   lsnLogo(el);
   lsnWire(el);
   const p=document.getElementById('p-lessons');if(p)p.scrollIntoView({block:'start'});
+}
+// ── Personal notes per summary (Tom, 2026-12-01, v=175, beta) ──
+// Each client writes their own notes under a summary; saved in their data (D.lessonNotes[n]), so only
+// they see them. The summary card in "כלים" shows "📝 יש לך הערות" when a lesson has notes.
+function lsnNotesOn(){return typeof isBeta==='function'&&isBeta();}
+function lsnNotesHtml(n){
+  const v=String((D.lessonNotes||{})[n]||'');
+  return `<div class="card" id="lsn-notes" style="margin-top:16px">
+      <div class="ch-title">📝 ההערות שלי למפגש ${n}</div>
+      <div class="ch-hint">מה הכי חשוב לך לזכור מהמפגש, שאלות שעלו, משימות לעצמך. רק את/ה רואה את זה, והכול נשמר אוטומטית.</div>
+      <textarea data-n="${n}" oninput="lsnNoteInput(this)" placeholder="כתבו כאן..." dir="rtl"
+        style="width:100%;min-height:140px;box-sizing:border-box;background:var(--s2);border:1px solid var(--border);border-radius:10px;color:var(--white);font-family:var(--font);font-size:14px;line-height:1.7;padding:10px 12px;resize:vertical;text-align:right">${lsnEsc(v)}</textarea>
+    </div>`;
+}
+function lsnNoteInput(el){
+  if(!D.lessonNotes||typeof D.lessonNotes!=='object')D.lessonNotes={};
+  D.lessonNotes[el.dataset.n]=el.value;
+  markDirty();
+}
+function lsnNotesJump(){
+  const c=document.getElementById('lsn-notes');if(!c)return;
+  c.scrollIntoView({behavior:'smooth',block:'center'});
+  const t=c.querySelector('textarea');if(t)setTimeout(()=>t.focus({preventScroll:true}),400);
 }
 function lsnMsg(n,txt){
   const el=document.getElementById('lsn-root');if(!el)return;
