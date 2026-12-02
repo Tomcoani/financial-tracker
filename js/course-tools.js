@@ -140,7 +140,7 @@ async function ctAddRow(list){
     if(ins.length>1){const t=ins[ins.length-2];t.scrollIntoView({block:'center'});t.focus({preventScroll:true});}}
 }
 // Fixed expenses beyond the list (Tom, 2026-12-02, v=177, beta): own name + amount, counted in the total.
-function ctExtraOn(){return typeof isBeta==='function'&&isBeta();}
+function ctExtraOn(){return true;} // released to everyone (Tom, 2026-12-02, v=179)
 async function ctDelRow(list,i){
   const o=ctOdy();if(!Array.isArray(o[list]))return;
   o[list].splice(i,1);o.updatedAt=new Date().toISOString();
