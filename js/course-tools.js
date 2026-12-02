@@ -75,6 +75,7 @@ function ctOdy(){
   const o=D.odysseus;
   if(!Array.isArray(o.inc))o.inc=[{n:'',a:''},{n:'',a:''},{n:'',a:''}];
   if(!o.fixed)o.fixed={};
+  if(!Array.isArray(o.fixedExtra))o.fixedExtra=[]; // the client's own fixed expenses (ctExtraOn)
   if(!Array.isArray(o.cuts))o.cuts=[{n:'',a:''},{n:'',a:''},{n:'',a:''}];
   if(!o.ef)o.ef={};
   if(!o.inv)o.inv={};
@@ -106,7 +107,7 @@ function ctTa(path,ph){return `<textarea class="ct-in ct-ta" placeholder="${ctE(
 function ctOdyCalc(){
   const o=ctOdy();
   const inc=o.inc.reduce((s,r)=>s+ctNum(r.a),0);
-  const fixed=CT_FIXED.reduce((s,[k])=>s+ctNum(o.fixed[k]),0);
+  const fixed=CT_FIXED.reduce((s,[k])=>s+ctNum(o.fixed[k]),0)+(ctExtraOn()?o.fixedExtra.reduce((s,r)=>s+ctNum(r.a),0):0);
   const cuts=o.cuts.reduce((s,r)=>s+ctNum(r.a),0);
   const monthly=ctNum(o.ef.monthly)||fixed;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
@@ -129,10 +130,21 @@ function ctOdyCalc(){
   const st=document.getElementById('ct-saved');
   if(st)st.textContent=o.updatedAt?'עודכן לאחרונה: '+new Date(o.updatedAt).toLocaleDateString('he-IL'):'כל מה שתכתבו כאן נשמר אוטומטית בחשבון שלכם';
 }
-function ctAddRow(list){
+async function ctAddRow(list){
   const o=ctOdy();
   if(list==='tasks')o.tasks.push({t:'',who:'',done:false});else o[list].push({n:'',a:''});
-  markDirty();ctRender('odysseus');
+  markDirty();await ctRender('odysseus');
+  // the redraw jumps to the top: bring the new expense row back into view, ready to type
+  if(list==='fixedExtra'){const ins=document.querySelectorAll('#ct-fixed-extra .ct-row input');
+    if(ins.length>1){const t=ins[ins.length-2];t.scrollIntoView({block:'center'});t.focus({preventScroll:true});}}
+}
+// Fixed expenses beyond the list (Tom, 2026-12-02, v=177, beta): own name + amount, counted in the total.
+function ctExtraOn(){return typeof isBeta==='function'&&isBeta();}
+async function ctDelRow(list,i){
+  const o=ctOdy();if(!Array.isArray(o[list]))return;
+  o[list].splice(i,1);o.updatedAt=new Date().toISOString();
+  markDirty();await ctRender('odysseus');
+  const box=document.getElementById('ct-fixed-extra');if(box)box.scrollIntoView({block:'center'});
 }
 function ctOdyHtml(){
   const o=ctOdy();
@@ -150,6 +162,8 @@ function ctOdyHtml(){
     <div class="ct-box"><div class="ct-h">אפשר להגדיל הכנסות?</div>${ctTa('incQ','יש מקור הכנסה נוסף שאפשר להפעיל אם צריך? (עבודה נוספת, השכרה, מכירת ציוד…)')}</div>
     <div class="ct-box"><div class="ct-h">הוצאות קבועות בחודש</div>
       <div class="ct-grid">${CT_FIXED.map(([k,l])=>`<label class="ct-f"><span>${l}</span>${ctIn('fixed.'+k,'₪',true)}</label>`).join('')}</div>
+      ${ctExtraOn()?`<div id="ct-fixed-extra" style="margin-top:10px">${o.fixedExtra.map((r,i)=>`<div class="ct-row" style="align-items:center;grid-template-columns:1fr minmax(90px,150px) 28px">${ctIn('fixedExtra.'+i+'.n','שם ההוצאה (חוג, מנוי, הלוואה…)')}${ctIn('fixedExtra.'+i+'.a','סכום ₪',true)}<button onclick="ctDelRow('fixedExtra',${i})" title="מחיקה" aria-label="מחיקת ההוצאה" style="background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0">×</button></div>`).join('')}</div>
+      <button class="ct-add" onclick="ctAddRow('fixedExtra')">+ עוד הוצאה קבועה</button>`:''}
       <div class="ct-total">סה״כ הוצאות קבועות <b id="ct-fixed-total"></b></div>
       <div class="ct-total">נשאר בחודש אחרי ההוצאות הקבועות <b id="ct-gap"></b></div></div>`)}
 
