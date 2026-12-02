@@ -76,6 +76,7 @@ function ctOdy(){
   if(!Array.isArray(o.inc))o.inc=[{n:'',a:''},{n:'',a:''},{n:'',a:''}];
   if(!o.fixed)o.fixed={};
   if(!Array.isArray(o.fixedExtra))o.fixedExtra=[]; // the client's own fixed expenses (ctExtraOn)
+  if(!o.fixedNames||typeof o.fixedNames!=='object')o.fixedNames={}; // renamed built-in categories (ctExtraOn)
   if(!Array.isArray(o.cuts))o.cuts=[{n:'',a:''},{n:'',a:''},{n:'',a:''}];
   if(!o.ef)o.ef={};
   if(!o.inv)o.inv={};
@@ -161,7 +162,12 @@ function ctOdyHtml(){
       <div class="ct-total">סה״כ הכנסות <b id="ct-inc-total"></b></div></div>
     <div class="ct-box"><div class="ct-h">אפשר להגדיל הכנסות?</div>${ctTa('incQ','יש מקור הכנסה נוסף שאפשר להפעיל אם צריך? (עבודה נוספת, השכרה, מכירת ציוד…)')}</div>
     <div class="ct-box"><div class="ct-h">הוצאות קבועות בחודש</div>
-      <div class="ct-grid">${CT_FIXED.map(([k,l])=>`<label class="ct-f"><span>${l}</span>${ctIn('fixed.'+k,'₪',true)}</label>`).join('')}</div>
+      ${ctExtraOn()?`<div class="muted" style="font-size:12px;margin-bottom:6px">✎ אפשר לשנות את שם הקטגוריה: לוחצים על השם וכותבים.</div>`:''}
+      <div class="ct-grid">${CT_FIXED.map(([k,l])=>ctExtraOn()
+        ?`<div class="ct-f"><input value="${ctE(o.fixedNames[k]||l)}" placeholder="${ctE(l)}" oninput="ctSet('fixedNames.${k}',this)" aria-label="שם הקטגוריה: ${ctE(l)}" title="לחצו כדי לשנות את השם"
+            style="background:transparent;border:none;border-bottom:1px dashed var(--border);color:inherit;font:inherit;font-size:inherit;padding:0 0 2px;width:100%;text-align:right;outline:none"
+            onfocus="this.style.borderBottomColor='var(--teal)'" onblur="this.style.borderBottomColor='var(--border)'">${ctIn('fixed.'+k,'₪',true)}</div>`
+        :`<label class="ct-f"><span>${l}</span>${ctIn('fixed.'+k,'₪',true)}</label>`).join('')}</div>
       ${ctExtraOn()?`<div id="ct-fixed-extra" style="margin-top:10px">${o.fixedExtra.map((r,i)=>`<div class="ct-row" style="align-items:center;grid-template-columns:1fr minmax(90px,150px) 28px">${ctIn('fixedExtra.'+i+'.n','שם ההוצאה (חוג, מנוי, הלוואה…)')}${ctIn('fixedExtra.'+i+'.a','סכום ₪',true)}<button onclick="ctDelRow('fixedExtra',${i})" title="מחיקה" aria-label="מחיקת ההוצאה" style="background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0">×</button></div>`).join('')}</div>
       <button class="ct-add" onclick="ctAddRow('fixedExtra')">+ עוד הוצאה קבועה</button>`:''}
       <div class="ct-total">סה״כ הוצאות קבועות <b id="ct-fixed-total"></b></div>
