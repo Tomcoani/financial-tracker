@@ -577,6 +577,9 @@ function mergeCells(items,fix){
 // Sections that are NOT this statement's charges: "פירוט עסקות לחיוב עתידי" (Cal), "עסקאות שטרם
 // נקלטו" / "עסקאות עתידיות". Rows there are skipped until a regular section title appears.
 // Returns true when the line is such a title (so it isn't read as a row).
+// BETA (Tom, 2026-12-04, v=180): abroad merchants in Isracard PDFs + "what was uploaded" per month
+const siLeftMerchOn=()=>typeof isBeta==='function'&&isBeta();
+const siUploadedOn=()=>typeof isBeta==='function'&&isBeta();
 const FUTURE_RE=/חיוב עתידי|עס[קא]+ות עתידיות|טרם נקלטו|טרם חויבו|עס[קא]+ות בהמתנה/;
 const SECTION_RE=/פירוט עס[קא]+ות|עס[קא]+ות בארץ|עס[קא]+ות בחו"?ל|עס[קא]+ות למועד חיוב|עס[קא]+ות בחיוב/;
 function sectionFlag(file,text){
@@ -700,7 +703,17 @@ function pdfToTables(file){
       const row=new Array(cols.length).fill('');
       // fragments far from every column are page-margin text (ads, side notes) — not table data
       const lim=Math.max(40,(l.fs||8)*4);
-      splitCells(l.cells,edges).forEach(it=>{const c=it.x+it.w/2;let best=0,bd=1e9;cols.forEach((x,k)=>{const d=Math.abs(x-c);if(d<bd){bd=d;best=k;}});if(bd>lim)return;row[best]=row[best]?row[best]+' '+it.s:it.s;});
+      // Isracard / One Zero "רכישות בחו"ל": the merchant name is LEFT-aligned in its column, far from
+      // its right-aligned header — by centres it was dropped or landed in "סכום מקורי", so the row had
+      // no name and wasn't counted. A text cell whose right edge sits under the merchant header's
+      // span (the first header right edge at/after it) is the merchant.
+      const mc=cur.map.merchant,moneyCol=k=>k===cur.map.amount||k===cur.map.charge;
+      const edgeCol=it=>{const r=it.x+it.w;let k=-1,e=1e9;edges.forEach((x,i)=>{if(x>=r-2&&x<e){e=x;k=i;}});return k;};
+      const textCell=s=>/[a-z֐-׿]{2,}/i.test(s)&&!isAmtStr(s)&&!isDateStr(s);
+      splitCells(l.cells,edges).forEach(it=>{const c=it.x+it.w/2;let best=0,bd=1e9;cols.forEach((x,k)=>{const d=Math.abs(x-c);if(d<bd){bd=d;best=k;}});
+        if(siLeftMerchOn()&&mc!==undefined&&(bd>lim||(best!==mc&&moneyCol(best)))&&textCell(it.s)&&edgeCol(it)===mc){
+          best=mc;bd=0;it={...it,s:it.s.replace(/\s+[$€£₪]$/,'')};} // "7G.APP $" → the "$" belongs to the amount
+        if(bd>lim)return;row[best]=row[best]?row[best]+' '+it.s:it.s;});
       addRow(file,cur,row);
     }
   }
@@ -1072,6 +1085,7 @@ function uploadView(){
   return `<h2>📄 מילוי הוצאות מקובץ</h2>
   <p style="margin-bottom:14px">במקום להקליד — מורידים מאתר חברת האשראי (או הבנק) את <b>פירוט החיובים של החודש</b> ומעלים כאן. אנחנו נמיין את ההוצאות לקטגוריות שלך ונמלא אותן.</p>
   ${dropZone(false)}
+  ${siUploadedOn()?uploadedBox():''}
   <div style="font-size:12px;color:var(--t2);line-height:1.8;margin-top:12px">
     <div>📗 <b>אקסל עדיף</b> — באתר חברת האשראי: פירוט חיובים ← ייצוא לאקסל. גם PDF עובד.</div>
     <div>📸 <b>אין קובץ?</b> אפשר גם צילומי מסך מהאפליקציה של חברת האשראי או הבנק. מצלמים את רשימת העסקאות (אפשר כמה צילומים, עסקה שמופיעה בשניים תיספר פעם אחת). קובץ מדויק יותר מתמונה, אז כשיש קובץ עדיף אותו.</div>
@@ -1080,6 +1094,39 @@ function uploadView(){
     <div>🔒 הקובץ נקרא רק במכשיר שלך ולא נשלח לשום מקום. נשמרים רק הסכומים לכל קטגוריה.</div>
   </div>
   <div class="modal-btns" style="margin-top:16px"><button class="btnsnap" style="flex:0 0 auto;padding:10px 18px;background:var(--s2);color:var(--t2);border:1px solid var(--border)" onclick="SIX.close()">ביטול</button></div>`;
+}
+// What was already uploaded, per statement month: every imported transaction keeps its source
+// ("ישראכרט 1179", 'עו"ש One Zero') — so each month shows which cards / accounts are in and which
+// are still missing (a source seen in one of the months shown but not in this one).
+// Statement month = the billing month (bm when filed by purchase month); bank rows = their own month.
+function uploadedMap(){
+  const by={};
+  Object.entries(D.budgetMonths||{}).forEach(([mk,m])=>{
+    (m.tx||[]).concat(m.txGone||[]).forEach(x=>{if(!x.s)return;const k=x.bm||mk;
+      const o=(by[k]=by[k]||{});o[x.s]=(o[x.s]||0)+1;});
+    // imported before the transaction list existed: only the fingerprint record is there
+    if(!by[mk]&&Array.isArray(m.imports)&&m.imports.length){by[mk]={};m.imports.forEach(x=>{const s=x.source||'קובץ';by[mk][s]=(by[mk][s]||0)+(x.n||0);});}
+  });
+  return by;
+}
+function uploadedBox(){
+  const by=uploadedMap();
+  const keys=Object.keys(by).sort();
+  if(!keys.length)return '';
+  // a continuous run of months — the last 6 up to this month — from the first month anything was uploaded
+  const now=new Date(),months=[];
+  for(let i=0;i<6;i++){const k=mkKey(new Date(now.getFullYear(),now.getMonth()-i,1));if(k<keys[0])break;months.push(k);}
+  if(!months.length)months.push(...keys.slice(-6).reverse());
+  const all=[...new Set(months.flatMap(k=>Object.keys(by[k]||{})))].sort();
+  const chip=(ok,txt)=>`<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;margin:2px 0 2px 4px;${ok?'background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.35)':'background:var(--s2);color:var(--t3);border:1px dashed var(--border)'}">${txt}</span>`;
+  const rowsHtml=months.map(k=>{const m=by[k]||{};
+    return `<div style="display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--border)">
+      <div style="flex:0 0 92px;font-weight:700;font-size:12.5px">${h(fmtBudgetMonth(k))}</div>
+      <div style="flex:1">${all.map(s=>m[s]?chip(true,'✓ '+h(s)+` <span style="opacity:.75">(${m[s]})</span>`):chip(false,'עוד לא · '+h(s))).join('')}</div></div>`;}).join('');
+  return `<div style="margin-top:14px;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:10px 12px">
+    <div style="font-weight:800;font-size:13px;margin-bottom:2px">🗂️ מה כבר הועלה</div>
+    <div style="font-size:11.5px;color:var(--t3);margin-bottom:6px">לפי חודש החיוב. ✓ = כבר בתקציב (מספר העסקאות בסוגריים), אין צורך להעלות שוב. גם אם תעלו בטעות, עסקה שכבר רשומה לא תיספר פעמיים.</div>
+    ${rowsHtml}</div>`;
 }
 function dropZone(small){
   return `<label id="si-drop" style="display:block;border:2px dashed var(--teal-border);border-radius:14px;padding:${small?'10px':'26px 14px'};text-align:center;cursor:pointer;background:rgba(66,235,214,.04)">
@@ -1182,6 +1229,8 @@ function reviewView(){
     else if(f.dup){st='✓ הפירוט הזה כבר נטען — לא ייספר שוב. אם בקטגוריות חסר פירוט עסקאות (📋), נשלים אותו מהקובץ';col='var(--teal)';}
     else{
       st=`${f.txns.length} עסקאות · ${f.source==='דף בנק'?'יצא מהחשבון ':''}${money(f.spent)}${f.check==='ok'?' · <span style="color:var(--green)">✓ תואם לסה"כ בקובץ</span>':f.check==='diff'?' · <span style="color:var(--amber)">⚠ לא תואם לסה"כ בקובץ — כדאי להציץ</span>':f.check==='partial'?' · <span style="color:var(--t3)">(הסה"כ בקובץ לא כולל עסקאות במט"ח ובקליטה, אז אין מול מה לבדוק)</span>':''}${f.pending&&f.pending.length?`<br><span style="color:var(--t3)">⏳ ${f.pending.length} עסקאות בקליטה (${money(f.pending.reduce((a,v)=>a+v,0))}) עוד לא חויבו — לא נספרו עכשיו. הן ייכנסו כשתעלה את הקובץ הבא, לחודש שבו יחויבו.</span>`:''}`;
+      const already=siUploadedOn()?f.txns.filter(t=>t.dupTx).length:0;
+      if(already)st+=`<br><span style="color:var(--teal)">✓ ${already===f.txns.length?'כל העסקאות בקובץ הזה':already+' מהעסקאות'} כבר רשומות בתקציב — לא ייספרו שוב${already<f.txns.length?`. ${f.txns.length-already} חדשות ייכנסו`:''}</span>`;
       if(f.kind==='image')st+=`<br><span style="color:var(--amber)">📸 נקרא מתמונה: כדאי לוודא שהסכום הכולל תואם למה שרואים באפליקציה. אם משהו לא נקרא נכון, אפשר לתקן בתקציב אחרי השמירה.</span>${f.overlap?` <span style="color:var(--t3)">(${f.overlap} עסקאות שהופיעו גם בצילום קודם נספרו פעם אחת)</span>`:''}`;
       // Which month(s) this file goes to — detected automatically, the client can override
       const ms=f.months||[];
