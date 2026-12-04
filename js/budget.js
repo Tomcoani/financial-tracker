@@ -330,6 +330,7 @@ function renderBudget(){
   if(typeof budgetAutoFixSigns==='function')budgetAutoFixSigns(); // bank files misread up to v=105 (budget-detail.js)
   if(typeof budgetAutoInvest==='function')budgetAutoInvest(); // transfers to brokers → 📈 (budget-detail.js)
   if(typeof budgetAutoCardBills==='function')budgetAutoCardBills(); // card bills out of rows (budget-detail.js)
+  if(typeof budgetAutoRefunds==='function')budgetAutoRefunds(); // refunds cut at 0 (budget-detail.js, beta)
   renderBudgetMonthSelect();
   renderBudgetProfile();
   renderIncomeHint();

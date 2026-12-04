@@ -328,6 +328,27 @@ function budgetAutoCardBills(){
   if(moved){touchSection('budget');markDirty();
     showToast(`💳 ${moved} חיובי כרטיס אשראי מהעו"ש הוצאו מההכנסות / ההוצאות — הם מופיעים בבדיקת העו"ש, וההוצאות עצמן מגיעות מפירוט הכרטיס`);}
 }
+// BETA (Tom, 2026-12-04, v=189): a refund bigger than that month's purchases in its category (a
+// cancelled hotel / show) — moving it between rows cut the row at 0 and the refund was lost (a
+// "+" gap in the bank check). An expense row left at 0 whose listed transactions add up to less
+// than 0 is set to that (negative) sum, like the upload already does. Same when the row holds
+// exactly its purchases (the refund came in first, was cut to 0, then the purchases were added).
+const bRefundOn=()=>isBeta();
+function budgetAutoRefunds(){
+  if(!bRefundOn())return 0;
+  let n=0;
+  Object.values(D.budgetMonths||{}).forEach(m=>{
+    if(!m||!Array.isArray(m.tx)||!m.tx.length)return;
+    ['needs','wants','business'].forEach(sec=>(m[sec]||[]).forEach(row=>{
+      const k=sec+'|'+(row.name||'').trim(),list=m.tx.filter(x=>!x.off&&x.k===k);
+      const net=list.reduce((s,x)=>s+x.a,0),pos=list.filter(x=>x.a>0).reduce((s,x)=>s+x.a,0),amt=_bNum(row.amount);
+      if(net>-0.5||amt<-0.5||(Math.abs(amt)>=0.5&&Math.abs(amt-pos)>=1))return;
+      row.amount=String(Math.round(net));n++;
+    }));
+  });
+  if(n){touchSection('budget');markDirty();}
+  return n;
+}
 // Older uploads put transfers TO investments in "לא נספר" — move this month's into the section
 function budgetSkipInvestToRow(){
   const m=curBudget(),list=(m.tx||[]).filter(x=>x.k==='skip|invest'&&x.dir!=='in');if(!list.length)return;
@@ -929,6 +950,8 @@ function budgetGapAckClear(){
 const bankSkipOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 // BETA (Tom, 2026-12-04, v=186): own transfers / investments in the bank check from what is filed NOW
 const bankOwnInvOn=()=>true; // released to everyone (Tom, 2026-12-04, v=188)
+// BETA (Tom, 2026-12-04, v=189): investments in the bank check from the "לא נספר · השקעות" transactions
+const bankInvTxOn=()=>isBeta();
 // net money OUT (+) / in (−) marked "לא נספר" (skip|other) that belongs to month ck's account
 function bankSkipNet(m,ck){
   if(!bankSkipOn())return 0;
@@ -964,7 +987,13 @@ function renderBudgetBank(){
   // (fixOI) a broker-looking payment the client filed as income ("אקסלנס" paying for a course) is
   // income, not money back from investments — it's in inc, so it leaves bk.invest
   const invInInc=fixOI&&window.SIX&&SIX.isInvest?bt.filter(x=>/^(income|bizIncome)\|/.test(x.k||'')&&SIX.isInvest(x.n)).reduce((s,x)=>s-x.a,0):0;
-  const inv=(bk.invest||0)-invInRows-invInInc; // only what isn't in the budget's rows
+  let inv=(bk.invest||0)-invInRows-invInInc; // only what isn't in the budget's rows
+  // (bankInvTxOn) the investment money outside the rows = what's in "לא נספר · השקעות" now. bk.invest
+  // only has what the upload recognised as a broker, so a transfer filed into the 📈 row by hand
+  // ("הע. להפניקס בית השקעות") was taken out of it without ever being in it — a gap of its size.
+  // Months uploaded before the "לא נספר" list existed keep the old way.
+  if(bankInvTxOn()&&bt.length&&(!bk.invest||bt.some(x=>x.k==='skip|invest'||/^invest\|/.test(x.k||''))))
+    inv=Math.round(bt.filter(x=>x.k==='skip|invest'&&!x.off).reduce((s,x)=>s+(x.dir==='in'?-x.a:x.a),0)*100)/100;
   // (fixOI) own transfers = what's marked "🔁 העברה בין החשבונות שלי" now (bk.own only saw what the
   // upload recognised by itself — a transfer to the shared account filed by hand was a "gap")
   const own=fixOI&&bt.length?Math.round(bt.filter(x=>x.k==='skip|own'&&!x.off).reduce((s,x)=>s+(x.dir==='in'?-x.a:x.a),0)*100)/100:(bk.own||0);
