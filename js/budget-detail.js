@@ -799,7 +799,8 @@ function budgetGapHtml(m,bk,diff,open){
   const cardTx=(m.tx||[]).filter(x=>!isBank(x)&&!isInc(x.k)).reduce((s,x)=>s+(x.dir==='in'?-x.a:x.a),0); // ("not counted" items carry their direction)
   // card bills after the bank file's last day are already left out of diff (renderBudgetBank)
   const cardBills=(bk.cards||[]).reduce((s,c)=>s+c.a,0)+(m.cardSegs||[]).filter(s=>bk.to&&s.d&&s.d>bk.to).reduce((s,x)=>s+x.a,0);
-  const sk=Array.isArray(bk.skipped)?bk.skipped:null;
+  // with bankSkipOn the "לא נספר" items are already out of the gap (bankSkipNet) — not listed as causes
+  const sk=bankSkipOn()?[]:Array.isArray(bk.skipped)?bk.skipped:null;
   const skIn=sk?sk.filter(x=>x.dir==='in'):[],skOut=sk?sk.filter(x=>x.dir==='out'):[];
   const tot=l=>l.reduce((s,x)=>s+x.a,0);
   const comps=[
@@ -868,6 +869,16 @@ function budgetGapAckClear(){
 //    (income − expenses − money moved to investments / own accounts). A gap means missing or
 //    double-counted expenses (or missing income).
 // 3. Card bills the bank paid vs. the card statements uploaded.
+// BETA (Tom, 2026-12-04, v=184): "לא נספר בתקציב" isn't a gap in the bank check
+const bankSkipOn=()=>typeof isBeta==='function'&&isBeta();
+// net money OUT (+) / in (−) marked "לא נספר" (skip|other) that belongs to month ck's account
+function bankSkipNet(m,ck){
+  if(!bankSkipOn())return 0;
+  const isSk=x=>x.k==='skip|other'&&!x.off,v=x=>x.dir==='in'?-x.a:x.a;
+  let n=(m.tx||[]).filter(x=>isSk(x)&&(!x.bm||x.bm===ck)).reduce((s,x)=>s+v(x),0);
+  Object.entries(D.budgetMonths||{}).forEach(([k,mm])=>{if(k!==ck)n+=(mm.tx||[]).filter(x=>isSk(x)&&x.bm===ck).reduce((s,x)=>s+v(x),0);});
+  return Math.round(n*100)/100;
+}
 function renderBudgetBank(){
   renderBudgetDups();
   renderBudgetMergeHint();
@@ -890,7 +901,11 @@ function renderBudgetBank(){
   // bk.invest = everything the bank file saw going to / coming back from investments; the part
   // that's in the "📈 העברה להשקעות" rows is already in exp — only the rest is taken out here
   const invInRows=(m.tx||[]).filter(x=>!x.off&&/^invest\|/.test(x.k||'')&&/^עו"ש/.test(x.s||'')).reduce((s,x)=>s+x.a,0);
-  const expected=inc-exp-((bk.invest||0)-invInRows)-(bk.own||0);
+  // What the client marked "לא נספר בתקציב" (skip|other — from the bank or a card) did leave / reach
+  // the account, but on purpose isn't in the budget: not a gap (Tom, 2026-12-04). Card items count in
+  // the month they were billed (bm), like shiftOut/shiftIn above.
+  const skNet=bankSkipNet(m,ck);
+  const expected=inc-exp-((bk.invest||0)-invInRows)-(bk.own||0)-skNet;
   // The bank file may end before the month does (exported on the 7th): card bills dated after
   // its last day are in the budget but haven't left the account yet — they aren't a gap
   const later=(m.cardSegs||[]).filter(s=>bk.to&&s.d&&s.d>bk.to),laterSum=later.reduce((s,x)=>s+x.a,0);
@@ -936,10 +951,11 @@ function renderBudgetBank(){
     ${verdict}
     ${cardList}
     ${inv?`<div style="font-size:12.5px;margin-top:12px">📈 ${inv>0?'הועברו להשקעות בשוק ההון':'נמשכו מהשקעות בשוק ההון'}: <b>${iln(fmt(Math.abs(inv)))}</b> <span style="font-size:11px;color:var(--t3)">— לא נספר כהוצאה או כהכנסה</span></div>`:''}
+    ${Math.abs(skNet)>=1?`<div style="font-size:12.5px;margin-top:4px">🚫 ${skNet>0?'יצאו מהחשבון':'נכנסו לחשבון'} וסומנו "לא נספר בתקציב": <b>${iln(fmt(Math.abs(skNet)))}</b> <span style="font-size:11px;color:var(--t3)">— לא נחשב כפער</span></div>`:''}
     ${bk.own?`<div style="font-size:12.5px;margin-top:4px">🔁 העברות בין החשבונות שלך: <b>${signed(-bk.own)}</b> <span style="font-size:11px;color:var(--t3)">— לא נספר</span></div>`:''}
     ${hasBal&&Math.abs(diff)>=1?budgetGapHtml(m,bk,diff,Math.abs(diff)>thr&&!(bk.ack&&Math.abs(bk.ack.diff-diff)<1)):''}
     ${hasBal?`<details style="margin-top:10px;font-size:11.5px;color:var(--t3)"><summary style="cursor:pointer">איך מחושבת הבדיקה?</summary>
-      <div style="line-height:1.8;margin-top:4px">לפי התקציב: הכנסות ${iln(fmt(inc))} − הוצאות ${iln(fmt(exp))}${inv?' − השקעות '+signed(inv):''}${bk.own?' − העברות לחשבונות שלך '+signed(bk.own):''} = ${signed(expected)}<br>
+      <div style="line-height:1.8;margin-top:4px">לפי התקציב: הכנסות ${iln(fmt(inc))} − הוצאות ${iln(fmt(exp))}${inv?' − השקעות '+signed(inv):''}${bk.own?' − העברות לחשבונות שלך '+signed(bk.own):''}${Math.abs(skNet)>=1?' − לא נספר בתקציב '+signed(skNet):''} = ${signed(expected)}<br>
       בפועל בעו"ש: ${signed(actual)} · הפרש: ${signed(diff)}<br>
       הבדיקה מניחה שכל ההכנסות וההוצאות עוברות בחשבון הזה. הוצאות במזומן או מחשבון אחר ייראו כאן כהפרש.</div></details>`:''}`;
 }
