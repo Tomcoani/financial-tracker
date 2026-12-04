@@ -333,7 +333,7 @@ function budgetAutoCardBills(){
 // "+" gap in the bank check). An expense row left at 0 whose listed transactions add up to less
 // than 0 is set to that (negative) sum, like the upload already does. Same when the row holds
 // exactly its purchases (the refund came in first, was cut to 0, then the purchases were added).
-const bRefundOn=()=>isBeta();
+const bRefundOn=()=>true; // released to everyone (Tom, 2026-12-04, v=190)
 function budgetAutoRefunds(){
   if(!bRefundOn())return 0;
   let n=0;
@@ -951,7 +951,7 @@ const bankSkipOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 // BETA (Tom, 2026-12-04, v=186): own transfers / investments in the bank check from what is filed NOW
 const bankOwnInvOn=()=>true; // released to everyone (Tom, 2026-12-04, v=188)
 // BETA (Tom, 2026-12-04, v=189): investments in the bank check from the "לא נספר · השקעות" transactions
-const bankInvTxOn=()=>isBeta();
+const bankInvTxOn=()=>true; // released to everyone (Tom, 2026-12-04, v=190)
 // net money OUT (+) / in (−) marked "לא נספר" (skip|other) that belongs to month ck's account
 function bankSkipNet(m,ck){
   if(!bankSkipOn())return 0;
