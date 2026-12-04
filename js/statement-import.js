@@ -577,9 +577,9 @@ function mergeCells(items,fix){
 // Sections that are NOT this statement's charges: "פירוט עסקות לחיוב עתידי" (Cal), "עסקאות שטרם
 // נקלטו" / "עסקאות עתידיות". Rows there are skipped until a regular section title appears.
 // Returns true when the line is such a title (so it isn't read as a row).
-// BETA (Tom, 2026-12-04, v=180): abroad merchants in Isracard PDFs + "what was uploaded" per month
-const siLeftMerchOn=()=>typeof isBeta==='function'&&isBeta();
-const siUploadedOn=()=>typeof isBeta==='function'&&isBeta();
+// Released to everyone (Tom, 2026-12-04, v=181): abroad merchants in Isracard PDFs + "what was uploaded" per month
+const siLeftMerchOn=()=>true;
+const siUploadedOn=()=>true;
 const FUTURE_RE=/חיוב עתידי|עס[קא]+ות עתידיות|טרם נקלטו|טרם חויבו|עס[קא]+ות בהמתנה/;
 const SECTION_RE=/פירוט עס[קא]+ות|עס[קא]+ות בארץ|עס[קא]+ות בחו"?ל|עס[קא]+ות למועד חיוב|עס[קא]+ות בחיוב/;
 function sectionFlag(file,text){
