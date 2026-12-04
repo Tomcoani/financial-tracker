@@ -580,6 +580,9 @@ function mergeCells(items,fix){
 // Released to everyone (Tom, 2026-12-04, v=181): abroad merchants in Isracard PDFs + "what was uploaded" per month
 const siLeftMerchOn=()=>true;
 const siUploadedOn=()=>true;
+// BETA (Tom, 2026-12-04, v=183): one card = one line in "מה כבר הועלה" ("כרטיס 1179" / "ישראכרט 1179"
+// were two), the "בספרות: 1179" card number, and a re-upload filling in a missing card number
+const siCardFixOn=()=>typeof isBeta==='function'&&isBeta();
 const FUTURE_RE=/חיוב עתידי|עס[קא]+ות עתידיות|טרם נקלטו|טרם חויבו|עס[קא]+ות בהמתנה/;
 const SECTION_RE=/פירוט עס[קא]+ות|עס[קא]+ות בארץ|עס[קא]+ות בחו"?ל|עס[קא]+ות למועד חיוב|עס[קא]+ות בחיוב/;
 function sectionFlag(file,text){
@@ -592,6 +595,8 @@ function sectionFlag(file,text){
 function cardIn(text){
   const t=String(text||'');
   const m=t.match(/(?:שמסתיים|המסתיים|מסתיים)\s*(?:ב-?|בספרות)?\s*-?\s*(\d{4})(?!\d)/)||
+          // One Zero / Isracard: "כרטיס שמסתיים בספרות: 1179" (the colon was missed until v=183)
+          (siCardFixOn()&&t.match(/(?:שמסתיים|המסתיים|מסתיים)\s*בספרות\s*:\s*(\d{4})(?!\d)/))||
           t.match(/(?:מסטרקארד|מאסטרקארד|ויזה|visa|mastercard|אמריקן אקספרס|דיינרס|לאומי קארד)\s*[-–|‖:]*\s*(\d{4})(?!\d)/i);
   return m?m[1]:'';
 }
@@ -1010,10 +1015,10 @@ function storedDupKey(x,mk){const sec=String(x.k||'').split('|')[0];
   // a0 = the amount as it came from the file (kept when the client corrects the amount)
   return x.d+'|'+r2(Math.abs(x.a0!==undefined?x.a0:x.a))+'|'+dir+'|'+(/^עו"ש/.test(x.s||'')?'bank':'card|'+mk);}
 function markDupTx(){
-  const pool=new Map(),add=(k,n)=>pool.set(k,(pool.get(k)||0)+n);
+  const pool=new Map(),add=(k,n)=>pool.set(k,(pool.get(k)||0)+n),refs=new Map(); // refs: the stored transactions behind a key
   Object.entries(D.budgetMonths||{}).forEach(([mk,m])=>(m.txGone||[]).forEach(x=>add(storedDupKey(x,mk),1))); // removed by the client: stays out
   Object.entries(D.budgetMonths||{}).forEach(([mk,m])=>(m.tx||[]).forEach(x=>{
-    add(storedDupKey(x,mk),1);
+    add(storedDupKey(x,mk),1);const rk=storedDupKey(x,mk);(refs.get(rk)||refs.set(rk,[]).get(rk)).push(x);
     // moved between rows before the direction was kept (e.g. a transfer OUT put in an income row):
     // its row no longer tells which way the money went — recognise it either way
     if(x.edited&&!x.dir&&!String(x.k).startsWith('skip|')){
@@ -1028,7 +1033,7 @@ function markDupTx(){
       // card bills / investments / own transfers are checked too: they're kept in the "לא נספר"
       // list (and may have been moved into a row since) — a re-upload mustn't list them again
       const k=txDupKey(t);
-      if((pool.get(k)||0)>0){t.dupTx=true;pool.set(k,pool.get(k)-1);}
+      if((pool.get(k)||0)>0){t.dupTx=true;pool.set(k,pool.get(k)-1);t.dupOf=(refs.get(k)||[]).shift();}
       else mine.set(k,(mine.get(k)||0)+1);
     });
     mine.forEach((n,k)=>add(k,n)); // later files in this upload can't count these again
@@ -1100,29 +1105,43 @@ function uploadView(){
 // are still missing (a source seen in one of the months shown but not in this one).
 // Statement month = the billing month (bm when filed by purchase month); bank rows = their own month.
 function uploadedMap(){
-  const by={};
+  const raw={};
   Object.entries(D.budgetMonths||{}).forEach(([mk,m])=>{
     (m.tx||[]).concat(m.txGone||[]).forEach(x=>{if(!x.s)return;const k=x.bm||mk;
-      const o=(by[k]=by[k]||{});o[x.s]=(o[x.s]||0)+1;});
+      const o=(raw[k]=raw[k]||{});o[x.s]=(o[x.s]||0)+1;});
     // imported before the transaction list existed: only the fingerprint record is there
-    if(!by[mk]&&Array.isArray(m.imports)&&m.imports.length){by[mk]={};m.imports.forEach(x=>{const s=x.source||'קובץ';by[mk][s]=(by[mk][s]||0)+(x.n||0);});}
+    if(!raw[mk]&&Array.isArray(m.imports)&&m.imports.length){raw[mk]={};m.imports.forEach(x=>{const s=x.source||'קובץ';raw[mk][s]=(raw[mk][s]||0)+(x.n||0);});}
   });
-  return by;
+  if(!siCardFixOn())return {by:raw,loose:new Set()};
+  // One card = one line. Older versions saved the same card as "כרטיס 1179" (issuer not recognised)
+  // or "ישראכרט" (number not found): group by the card's 4 digits, named by the issuer when known.
+  // An issuer without a number joins its card when it has just one; with several it can't be told
+  // which — shown only in the months it's in ("loose"), never as "עוד לא".
+  const dg=s=>(String(s).match(/(\d{4})$/)||[])[1]||'',iss=s=>String(s).replace(/\s*\d{4}$/,'').trim(),bank=s=>/^עו"ש/.test(s);
+  const best={};
+  Object.values(raw).forEach(o=>Object.keys(o).forEach(s=>{const d=dg(s);if(!d||bank(s))return;
+    if(!best[d]||(iss(best[d])==='כרטיס'&&iss(s)!=='כרטיס'))best[d]=s;}));
+  const loose=new Set(),by={};
+  const keyOf=s=>{if(bank(s))return s;const d=dg(s);if(d)return best[d];
+    const mine=Object.values(best).filter(b=>iss(b)===s);if(mine.length===1)return mine[0];if(mine.length>1)loose.add(s);return s;};
+  Object.entries(raw).forEach(([k,o])=>Object.entries(o).forEach(([s,n])=>{const key=keyOf(s);(by[k]=by[k]||{})[key]=(by[k][key]||0)+n;}));
+  return {by,loose};
 }
 function uploadedBox(){
-  const by=uploadedMap();
+  const {by,loose}=uploadedMap();
   const keys=Object.keys(by).sort();
   if(!keys.length)return '';
   // a continuous run of months — the last 6 up to this month — from the first month anything was uploaded
   const now=new Date(),months=[];
   for(let i=0;i<6;i++){const k=mkKey(new Date(now.getFullYear(),now.getMonth()-i,1));if(k<keys[0])break;months.push(k);}
   if(!months.length)months.push(...keys.slice(-6).reverse());
-  const all=[...new Set(months.flatMap(k=>Object.keys(by[k]||{})))].sort();
+  const all=[...new Set(months.flatMap(k=>Object.keys(by[k]||{})))].filter(s=>!loose.has(s)).sort();
   const chip=(ok,txt)=>`<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;margin:2px 0 2px 4px;${ok?'background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.35)':'background:var(--s2);color:var(--t3);border:1px dashed var(--border)'}">${txt}</span>`;
   const rowsHtml=months.map(k=>{const m=by[k]||{};
     return `<div style="display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--border)">
       <div style="flex:0 0 92px;font-weight:700;font-size:12.5px">${h(fmtBudgetMonth(k))}</div>
-      <div style="flex:1">${all.map(s=>m[s]?chip(true,'✓ '+h(s)+` <span style="opacity:.75">(${m[s]})</span>`):chip(false,'עוד לא · '+h(s))).join('')}</div></div>`;}).join('');
+      <div style="flex:1">${all.map(s=>m[s]?chip(true,'✓ '+h(s)+` <span style="opacity:.75">(${m[s]})</span>`):chip(false,'עוד לא · '+h(s))).join('')}${
+        [...loose].filter(s=>m[s]).map(s=>chip(true,'✓ '+h(s)+' (בלי מספר כרטיס)'+` <span style="opacity:.75">(${m[s]})</span>`)).join('')}</div></div>`;}).join('');
   return `<div style="margin-top:14px;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:10px 12px">
     <div style="font-weight:800;font-size:13px;margin-bottom:2px">🗂️ מה כבר הועלה</div>
     <div style="font-size:11.5px;color:var(--t3);margin-bottom:6px">לפי חודש החיוב. ✓ = כבר בתקציב (מספר העסקאות בסוגריים), אין צורך להעלות שוב. גם אם תעלו בטעות, עסקה שכבר רשומה לא תיספר פעמיים.</div>
@@ -1537,6 +1556,14 @@ window.SIX={
       unassigned.forEach(t=>t.target=t.income?'income|הכנסות אחרות':t.biz?'business|'+BIZ_ROWS.other.name:'needs|שונות');
     }
     const bankMonths=bankStats(),segMonths=cardSegs();
+    // A re-upload names the card of transactions saved before without its number ("ישראכרט" →
+    // "ישראכרט 1179") or without the issuer ("כרטיס 1179" → "ישראכרט 1179") — nothing else changes
+    if(siCardFixOn())SI.files.forEach(f=>(f.txns||[]).forEach(t=>{const x=t.dupOf;if(!x||t.bank||!x.s)return;
+      const nw=srcLabel(t),dg=s=>(String(s).match(/(\d{4})$/)||[])[1]||'',iss=s=>String(s).replace(/\s*\d{4}$/,'').trim();
+      if(nw===x.s||/^עו"ש/.test(x.s))return;
+      if(!dg(x.s)&&dg(nw)&&iss(x.s)===iss(nw))x.s=nw;
+      else if(dg(x.s)&&dg(x.s)===dg(nw)&&iss(x.s)==='כרטיס'&&iss(nw)!=='כרטיס')x.s=nw;
+    }));
     // Sum per month → per budget row; every transaction goes to its billing month
     const byMonth={};
     SI.txns.forEach(t=>{if(!t.target||t.target==='skip')return;const k=txMonth(t);
