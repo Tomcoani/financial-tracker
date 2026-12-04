@@ -21,6 +21,22 @@ function budgetToggleRowTx(sec,i){
   _budgetOpenRow=_budgetOpenRow===k?null:k;_budgetEditTx=null;
   renderBudgetSection(sec);
 }
+// BETA (Tom, 2026-12-04, v=182): a personal note on one transaction ("PayBox — מתנה לחתונה"), and
+// moving ONE transaction without changing the merchant everywhere (other months + next uploads).
+// Transfers (Bit / PayBox / העברה) are each something else, so "only this one" starts ticked for them.
+const btxNoteOn=()=>typeof isBeta==='function'&&isBeta();
+const _B_P2P=/\bbit\b|ביט|pay ?box|פיי ?בוקס|פייבוקס|pepper ?pay|העברה/i;
+function _bTxNoteFields(t){
+  if(!btxNoteOn())return '';
+  const nm=String(t.n||'').split(' · ')[0];
+  return `<input id="btx-note" maxlength="80" value="${esc(t.note||'')}" placeholder="📝 הערה לעסקה הזו (למשל: מתנה לחתונה של דני)"
+      style="width:100%;box-sizing:border-box;margin-bottom:6px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12px;padding:6px 8px">
+    <label style="display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:var(--t2);margin-bottom:6px;cursor:pointer;line-height:1.5">
+      <input type="checkbox" id="btx-only"${_B_P2P.test(nm)?' checked':''} style="margin-top:2px">
+      <span>רק העסקה הזו: אם מעבירים אותה לקטגוריה אחרת, שאר העסקאות של "${esc(nm)}" (בחודשים אחרים ובהעלאות הבאות) נשארות איפה שהן</span></label>`;
+}
+// the note under the merchant's name in a transaction list
+function _bTxNoteLine(t){return btxNoteOn()&&t.note?`<div style="font-size:11px;color:var(--teal);white-space:normal;margin-top:1px">📝 ${esc(t.note)}</div>`:'';}
 function _bShortDate(d){const p=String(d||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0].slice(2):d;}
 function _bRowOptions(sel){
   const b=curBudget();
@@ -57,7 +73,7 @@ function renderBudgetSkipped(){
   const sgn=x=>(x.dir==='in'?'+':'')+fmt(x.a);
   const item=x=>{
     if(_budgetEditTx===x.id)return `<div style="background:var(--s1);border:1px solid var(--teal-border);border-radius:9px;padding:8px;margin:4px 0">
-      <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(x.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(x.d)}${x.s?' · '+esc(x.s):''}</span></div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(x.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(x.d)}${x.s?' · '+esc(x.s):''}</span></div>${_bTxNoteFields(x)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <select id="btx-k" data-prev="${esc(x.k)}" onchange="budgetTxNewRow(this)" style="flex:1;min-width:150px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12px;padding:5px">${_bRowOptions(x.k)}</select>
         <input id="btx-a" type="number" step="0.01" value="${x.a}" data-no-fmt style="width:95px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12.5px;padding:5px;text-align:center">
@@ -67,7 +83,7 @@ function renderBudgetSkipped(){
     return `<div onclick="_budgetEditTx='${x.id}';renderBudgetSkipped()" title="לחצו כדי להכניס לקטגוריה"
       style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px">
       <span style="color:var(--t3);font-size:11.5px;white-space:nowrap;width:58px">${_bShortDate(x.d)}</span>
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span>
+      <span style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</div>${_bTxNoteLine(x)}</span>
       <span style="font-size:10.5px;color:var(--t3);white-space:nowrap">${esc(x.s||'')}</span>
       <b style="white-space:nowrap;color:${x.dir==='in'?'var(--teal)':'var(--white)'}">${iln(sgn(x))}</b><span style="color:var(--t3);font-size:11px">✎</span></div>`;
   };
@@ -107,7 +123,7 @@ function budgetRowTxPanel(sec,name,txs){
   const manual=row?Math.round(_bNum(row.amount)-sum):0;
   const item=t=>{
     if(_budgetEditTx===t.id)return `<div style="background:var(--s1);border:1px solid var(--teal-border);border-radius:9px;padding:8px;margin:4px 0">
-      <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(t.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(t.d)}${t.s?' · '+esc(t.s):''}</span></div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(t.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(t.d)}${t.s?' · '+esc(t.s):''}</span></div>${_bTxNoteFields(t)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <select id="btx-k" data-prev="${esc(t.k)}" onchange="budgetTxNewRow(this)" style="flex:1;min-width:150px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12px;padding:5px">${_bRowOptions(t.k)}</select>
         <input id="btx-a" type="number" step="0.01" value="${t.a}" data-no-fmt style="width:95px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12.5px;padding:5px;text-align:center">
@@ -118,7 +134,7 @@ function budgetRowTxPanel(sec,name,txs){
     return `<div onclick="budgetTxEdit('${t.id}')" title="לחצו לשינוי הקטגוריה או הסכום"
       style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px${t.off?';opacity:.55':''}">
       <span style="color:var(--t3);font-size:11.5px;white-space:nowrap;width:58px">${_bShortDate(t.d)}</span>
-      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.n)}${t.edited?' <span style="font-size:10px;color:var(--amber)">· עודכן</span>':''}${t.off?' <span style="font-size:10px;color:var(--amber)">· לא נספר</span>':''}</span>
+      <span style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.n)}${t.edited?' <span style="font-size:10px;color:var(--amber)">· עודכן</span>':''}${t.off?' <span style="font-size:10px;color:var(--amber)">· לא נספר</span>':''}</div>${_bTxNoteLine(t)}</span>
       <span style="font-size:10.5px;color:var(--t3);white-space:nowrap">${esc(t.s||'')}</span>
       <b style="white-space:nowrap${t.off?';text-decoration:line-through':''}">${iln(fmt(t.a))}</b>
       <button onclick="event.stopPropagation();budgetTxToggleOff('${t.id}')" title="${t.off?'להחזיר לחישוב':'לא לספור את העסקה הזו בחישוב (למשל חד־פעמית, או כזו שתוחזר)'}"
@@ -294,7 +310,15 @@ function budgetTxSave(id){
   if(!t||!kEl||!aEl)return;
   const k=kEl.value,a=parseFloat(aEl.value);
   if(!k||k.startsWith('__new|')||isNaN(a)){showToast('בחרו קטגוריה וסכום');return;}
-  if(k===t.k&&a===t.a){budgetTxEdit(null);return;}
+  const nEl=document.getElementById('btx-note'),oEl=document.getElementById('btx-only');
+  const note=nEl?nEl.value.trim():(t.note||''),noteCh=note!==(t.note||'');
+  const single=!!(oEl&&oEl.checked); // move only this one: the merchant stays where it is elsewhere
+  const setNote=()=>{if(!noteCh)return;if(note)t.note=note;else delete t.note;};
+  if(k===t.k&&a===t.a){
+    if(!noteCh){budgetTxEdit(null);return;}
+    setNote();_budgetEditTx=null;touchSection('budget');markDirty();renderBudget();
+    showToast(note?'ההערה נשמרה ✓':'ההערה נמחקה');return;
+  }
   // money that left the account going into an income row (or the other way) — usually a mistake:
   // a transfer to investments isn't income
   const dir=_bTxDir(t),toInc=/^(income|bizIncome)\|/.test(k);
@@ -305,13 +329,13 @@ function budgetTxSave(id){
   const moved=k!==t.k;
   t.dir=dir; // kept wherever it moves (see _bTxDir)
   if(a!==t.a&&t.a0===undefined)t.a0=t.a; // the file's amount — the duplicate check keeps using it
-  t.k=k;t.a=a;t.edited=true;_budgetEditTx=null;
+  t.k=k;t.a=a;t.edited=true;_budgetEditTx=null;setNote();
   // remember the merchant's new place for the next uploads too (like the "all months" popup does)
-  if(moved&&!wasOff){const mk=_bMk(t.n);if(mk){const [sec,name]=k.split('|');
+  if(moved&&!wasOff&&!single){const mk=_bMk(t.n);if(mk){const [sec,name]=k.split('|');
     D.importMerchants=D.importMerchants||{};D.importMerchants[mk]=sec==='skip'?'skip':{sec,name};}}
   touchSection('budget');markDirty();renderBudget();
-  showToast(moved?'העסקה הועברה ל"'+k.split('|')[1]+'" ✓ הסכומים עודכנו':'הסכום עודכן ✓');
-  if(moved&&!wasOff)budgetBulkOffer(t,k);
+  showToast(moved?'העסקה הועברה ל"'+k.split('|')[1]+'" ✓ הסכומים עודכנו'+(single?' (רק היא)':''):'הסכום עודכן ✓');
+  if(moved&&!wasOff&&!single)budgetBulkOffer(t,k);
 }
 // One transaction in or out of the figures: its amount leaves the row (or comes back to it).
 // The bank check still counts it — the money really moved.
