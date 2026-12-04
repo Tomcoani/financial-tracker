@@ -72,6 +72,7 @@ function renderBudgetSkipped(){
   el.style.display='';
   const sgn=x=>(x.dir==='in'?'+':'')+fmt(x.a);
   const item=x=>{
+    if(_bSelHere('skip'))return _bSelItem(x);
     if(_budgetEditTx===x.id)return `<div style="background:var(--s1);border:1px solid var(--teal-border);border-radius:9px;padding:8px;margin:4px 0">
       <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(x.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(x.d)}${x.s?' · '+esc(x.s):''}</span></div>${_bTxNoteFields(x)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -100,7 +101,61 @@ function renderBudgetSkipped(){
       <div class="ch-title" style="margin:0">🚫 לא נספר בתקציב <span style="font-size:12px;font-weight:400;color:var(--t3)">(${skipped.length+offs.length})</span></div>
       <span style="color:var(--t3);font-size:12px">${_skipOpen?'▲ הסתר':'▼ הצג'}</span></div>
     <div class="ch-hint" style="margin-top:4px">פעולות מהקבצים שלא נכנסו לחישוב. סווג משהו לא נכון? לחצו עליו ובחרו קטגוריה — מאותו רגע הוא נספר.</div>
-    ${_skipOpen?groups+offHtml:''}`;
+    ${_skipOpen?_bSelBar('skip',skipped)+groups+offHtml:''}`;
+}
+// ── Several transactions at once (BETA, Tom 2026-12-04, v=187) ──
+// "☑ בחירת כמה עסקאות" in a row's transaction list or in "לא נספר בתקציב": tick, pick a row, move.
+// Only these transactions move — the merchants' place in other months / next uploads stays.
+const bSelOn=()=>typeof isBeta==='function'&&isBeta();
+let _bSel=null; // {where:'needs|שונות' or 'skip', ids:Set, all:[ids shown]}
+const _bSelHere=w=>bSelOn()&&_bSel&&_bSel.where===w;
+function _bSelRedraw(){const w=_bSel&&_bSel.where;if(w==='skip')renderBudgetSkipped();else if(w)renderBudgetSection(w.split('|')[0]);else renderBudget();}
+function budgetSelStart(wEnc){_bSel={where:decodeURIComponent(wEnc),ids:new Set(),all:[]};_budgetEditTx=null;
+  if(_bSel.where==='skip')renderBudgetSkipped();else renderBudgetSection(_bSel.where.split('|')[0]);}
+function budgetSelStop(){const w=_bSel&&_bSel.where;_bSel=null;if(w==='skip')renderBudgetSkipped();else if(w)renderBudgetSection(w.split('|')[0]);}
+function budgetSelToggle(id){if(!_bSel)return;if(_bSel.ids.has(id))_bSel.ids.delete(id);else _bSel.ids.add(id);_bSelRedraw();}
+function budgetSelAll(){if(!_bSel)return;const all=_bSel.all.every(id=>_bSel.ids.has(id));_bSel.ids=new Set(all?[]:_bSel.all);_bSelRedraw();}
+function _bSelItem(t){
+  const on=_bSel.ids.has(t.id);
+  return `<div onclick="budgetSelToggle('${t.id}')" style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12.5px;border-radius:6px${on?';background:rgba(66,235,214,.10)':''}">
+    <input type="checkbox"${on?' checked':''} style="pointer-events:none;accent-color:var(--teal);margin:0">
+    <span style="color:var(--t3);font-size:11.5px;white-space:nowrap;width:58px">${_bShortDate(t.d)}</span>
+    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.n)}</span>
+    <span style="font-size:10.5px;color:var(--t3);white-space:nowrap">${esc(t.s||'')}</span>
+    <b style="white-space:nowrap">${iln((t.dir==='in'&&String(t.k).startsWith('skip|')?'+':'')+fmt(t.a))}</b></div>`;
+}
+// the button (off) / the action bar (on) — list = the transactions shown in this list
+function _bSelBar(where,list){
+  if(!bSelOn()||!list.length)return '';
+  const w=encodeURIComponent(where).replace(/'/g,'%27');
+  if(!_bSelHere(where))return `<button onclick="event.stopPropagation();budgetSelStart('${w}')" style="background:none;border:1px solid var(--teal-border);border-radius:7px;color:var(--teal);font-family:var(--font);font-size:11.5px;padding:3px 9px;cursor:pointer;margin:2px 0 6px">☑ בחירת כמה עסקאות</button>`;
+  _bSel.all=list.map(t=>t.id);
+  const sel=list.filter(t=>_bSel.ids.has(t.id)),sum=sel.reduce((s,t)=>s+t.a,0),allOn=sel.length===list.length;
+  return `<div style="position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--s1);border:1px solid var(--teal-border);border-radius:9px;padding:7px 8px;margin:2px 0 6px;font-size:12px">
+    <b>${sel.length} נבחרו</b>${sel.length?` <span style="color:var(--t3)">(${iln(fmt(sum))})</span>`:''}
+    <button onclick="budgetSelAll()" style="background:none;border:none;color:var(--teal);font-family:var(--font);font-size:11.5px;cursor:pointer;text-decoration:underline">${allOn?'נקה הכל':'בחר הכל'}</button>
+    <span style="flex:1"></span>
+    <span style="color:var(--t2)">להעביר ל:</span>
+    <select id="bsel-k" onchange="budgetTxNewRow(this)" style="min-width:150px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:var(--font);font-size:12px;padding:4px"><option value="">בחרו קטגוריה...</option>${_bRowOptions('')}</select>
+    <button onclick="budgetSelMove()" class="btnsave" style="padding:5px 12px;font-size:12px"${sel.length?'':' disabled'}>העבר</button>
+    <button onclick="budgetSelStop()" style="background:none;border:none;color:var(--t3);font-family:var(--font);font-size:12px;cursor:pointer">ביטול</button></div>`;
+}
+function budgetSelMove(){
+  if(!_bSel||!_bSel.ids.size)return;
+  const kEl=document.getElementById('bsel-k'),k=kEl?kEl.value:'';
+  if(!k||k.startsWith('__new|')){showToast('בחרו לאן להעביר');return;}
+  const b=curBudget(),list=(b.tx||[]).filter(x=>_bSel.ids.has(x.id)&&x.k!==k);
+  if(!list.length){budgetSelStop();return;}
+  // money out into an income row (or money in into an expense row) — usually a mistake; asked once
+  const toInc=/^(income|bizIncome)\|/.test(k);
+  const odd=k.startsWith('skip|')?[]:list.filter(t=>(_bTxDir(t)==='out')===toInc);
+  if(odd.length&&!confirm(`${odd.length} מהעסקאות שנבחרו הן ${toInc?'כסף שיצא מהחשבון — להכניס אותן לשורת הכנסה':'כסף שנכנס לחשבון — להכניס אותן לשורת הוצאה'}?`))return;
+  list.forEach(t=>{const dir=_bTxDir(t);
+    if(!t.off){_budgetMoveAmt(t.k,-t.a);_budgetMoveAmt(k,t.a);}
+    t.dir=dir;t.k=k;t.edited=true;});
+  _bSel=null;_budgetEditTx=null;
+  touchSection('budget');markDirty();renderBudget();
+  showToast(`${list.length} עסקאות הועברו ל"${k.split('|')[1]}" ✓ הסכומים עודכנו`);
 }
 // Picking "➕ ..." in the transaction editor: name the row, add it to this month, select it
 function budgetTxNewRow(sel){
@@ -122,6 +177,7 @@ function budgetRowTxPanel(sec,name,txs){
   const row=(curBudget()[sec]||[]).find(r=>(r.name||'').trim()===String(name).trim());
   const manual=row?Math.round(_bNum(row.amount)-sum):0;
   const item=t=>{
+    if(_bSelHere(String(sec)+'|'+String(name).trim()))return _bSelItem(t);
     if(_budgetEditTx===t.id)return `<div style="background:var(--s1);border:1px solid var(--teal-border);border-radius:9px;padding:8px;margin:4px 0">
       <div style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(t.n)} <span style="color:var(--t3);font-weight:400">· ${_bShortDate(t.d)}${t.s?' · '+esc(t.s):''}</span></div>${_bTxNoteFields(t)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -142,7 +198,7 @@ function budgetRowTxPanel(sec,name,txs){
   };
   return `<div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:6px 10px 8px;margin:-2px 0 10px">
     <div style="font-size:11px;color:var(--t3);padding:2px 0 4px">לפי תאריך העסקה · לחיצה על עסקה: העברה לקטגוריה אחרת או תיקון הסכום · ⊘ = לא לספור אותה בחישוב</div>
-    ${list.map(item).join('')}
+    ${_bSelBar(String(sec)+'|'+String(name).trim(),list)}${list.map(item).join('')}
     <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:6px;color:var(--t2)"><span>${list.length-offN} עסקאות${offN?` <span style="color:var(--amber)">(+${offN} שלא נספרות)</span>`:''}</span><b>${iln(fmt(sum))}</b></div>
     ${Math.abs(manual)>=1?`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--t3)">
       <span>${manual>0?'+':'−'} ${iln(fmt(Math.abs(manual)))} ${manual>0?'נוספו בשורה מעבר לעסקאות (הוקלדו ידנית, או נספרו פעמיים)':'חסרים בשורה לעומת העסקאות'}</span>
