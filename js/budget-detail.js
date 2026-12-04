@@ -24,7 +24,7 @@ function budgetToggleRowTx(sec,i){
 // BETA (Tom, 2026-12-04, v=182): a personal note on one transaction ("PayBox — מתנה לחתונה"), and
 // moving ONE transaction without changing the merchant everywhere (other months + next uploads).
 // Transfers (Bit / PayBox / העברה) are each something else, so "only this one" starts ticked for them.
-const btxNoteOn=()=>typeof isBeta==='function'&&isBeta();
+const btxNoteOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 const _B_P2P=/\bbit\b|ביט|pay ?box|פיי ?בוקס|פייבוקס|pepper ?pay|העברה/i;
 function _bTxNoteFields(t){
   if(!btxNoteOn())return '';
@@ -870,7 +870,7 @@ function budgetGapAckClear(){
 //    double-counted expenses (or missing income).
 // 3. Card bills the bank paid vs. the card statements uploaded.
 // BETA (Tom, 2026-12-04, v=184): "לא נספר בתקציב" isn't a gap in the bank check
-const bankSkipOn=()=>typeof isBeta==='function'&&isBeta();
+const bankSkipOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 // net money OUT (+) / in (−) marked "לא נספר" (skip|other) that belongs to month ck's account
 function bankSkipNet(m,ck){
   if(!bankSkipOn())return 0;

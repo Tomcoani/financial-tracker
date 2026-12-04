@@ -582,7 +582,7 @@ const siLeftMerchOn=()=>true;
 const siUploadedOn=()=>true;
 // BETA (Tom, 2026-12-04, v=183): one card = one line in "מה כבר הועלה" ("כרטיס 1179" / "ישראכרט 1179"
 // were two), the "בספרות: 1179" card number, and a re-upload filling in a missing card number
-const siCardFixOn=()=>typeof isBeta==='function'&&isBeta();
+const siCardFixOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 const FUTURE_RE=/חיוב עתידי|עס[קא]+ות עתידיות|טרם נקלטו|טרם חויבו|עס[קא]+ות בהמתנה/;
 const SECTION_RE=/פירוט עס[קא]+ות|עס[קא]+ות בארץ|עס[קא]+ות בחו"?ל|עס[קא]+ות למועד חיוב|עס[קא]+ות בחיוב/;
 function sectionFlag(file,text){
