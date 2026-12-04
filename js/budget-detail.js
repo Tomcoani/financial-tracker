@@ -106,7 +106,7 @@ function renderBudgetSkipped(){
 // ── Several transactions at once (BETA, Tom 2026-12-04, v=187) ──
 // "☑ בחירת כמה עסקאות" in a row's transaction list or in "לא נספר בתקציב": tick, pick a row, move.
 // Only these transactions move — the merchants' place in other months / next uploads stays.
-const bSelOn=()=>typeof isBeta==='function'&&isBeta();
+const bSelOn=()=>true; // released to everyone (Tom, 2026-12-04, v=188)
 let _bSel=null; // {where:'needs|שונות' or 'skip', ids:Set, all:[ids shown]}
 const _bSelHere=w=>bSelOn()&&_bSel&&_bSel.where===w;
 function _bSelRedraw(){const w=_bSel&&_bSel.where;if(w==='skip')renderBudgetSkipped();else if(w)renderBudgetSection(w.split('|')[0]);else renderBudget();}
@@ -928,7 +928,7 @@ function budgetGapAckClear(){
 // BETA (Tom, 2026-12-04, v=184): "לא נספר בתקציב" isn't a gap in the bank check
 const bankSkipOn=()=>true; // released to everyone (Tom, 2026-12-04, v=185)
 // BETA (Tom, 2026-12-04, v=186): own transfers / investments in the bank check from what is filed NOW
-const bankOwnInvOn=()=>typeof isBeta==="function"&&isBeta();
+const bankOwnInvOn=()=>true; // released to everyone (Tom, 2026-12-04, v=188)
 // net money OUT (+) / in (−) marked "לא נספר" (skip|other) that belongs to month ck's account
 function bankSkipNet(m,ck){
   if(!bankSkipOn())return 0;
