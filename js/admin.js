@@ -1,4 +1,8 @@
 // ══ ADMIN ══
+// A client-controlled value (name / email typed in the client's own settings) as a JS argument inside
+// an onclick="..." attribute: JSON-quoted, then HTML-escaped — a quote in it can't break out and run code
+// in the admin's browser (security review, 2026-12-06)
+const _aq=s=>String(JSON.stringify(String(s==null?'':s))).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const ADMIN_PAGE_LABELS={dash:'בית',budget:'התנהלות חודשית',goals:'מטרות',pension:'פנסיה',portfolio:'תיק השקעות',nw:'שווי נטו',notes:'הערות',links:'כלים',settings:'הגדרות',history:'היסטוריה (מוסתר)',help:'מרכז העזרה (? עזרה)'};
 function lastActiveText(iso){
   const d=daysSince(iso);
@@ -135,7 +139,7 @@ async function renderAdmin(){
               <div style="font-size:10px;color:var(--t3)">מטרות: ${u.goalsAge!==null?u.goalsAge+' ימים':'טרם'}</div>
               <div style="font-size:10px;color:var(--t3)">פנסיה: ${u.penAge!==null?u.penAge+' ימים':'טרם'}</div>
               <div style="font-size:10px;color:var(--t3)">שווי נטו: ${u.nwAge!==null?u.nwAge+' ימים':'טרם'}</div>
-              ${u.todo.length?`<div style="font-size:10.5px;color:var(--t3);margin-top:4px;text-align:left">תזכורת אחת על הכל: ${u.todo.map(t=>t.label).join(' + ')}</div>
+              ${u.todo.length?`<div style="font-size:10.5px;color:var(--t3);margin-top:4px;text-align:left">תזכורת אחת על הכל: ${esc(u.todo.map(t=>t.label).join(' + '))}</div>
               <div style="display:flex;gap:6px;margin-top:2px">
                 <button onclick="event.stopPropagation();adminSendTodoReminder('${u.uid}','wa')"
                   style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:#86efac;border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
@@ -149,22 +153,22 @@ async function renderAdmin(){
                 border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
                 ${u.remindersOff?'🔔 להפעיל תזכורות אוטומטיות':'🔕 לבטל תזכורות אוטומטיות'}
               </button>
-              <button onclick="event.stopPropagation();openCertModal('${esc(u.name)}')"
+              <button onclick="event.stopPropagation();openCertModal(${_aq(u.name)})"
                 style="margin-top:4px;background:rgba(66,235,214,.12);border:1px solid rgba(66,235,214,.3);color:#5eead4;
                 border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
                 🎓 הכן תעודה
               </button>
-              ${u.email?`<button onclick="event.stopPropagation();adminSendPasswordReset('${u.email}')"
+              ${u.email?`<button onclick="event.stopPropagation();adminSendPasswordReset(${_aq(u.email)})"
                 style="margin-top:4px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:#fcd34d;
                 border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
                 <i data-lucide="key-round" style="width:12px;height:12px;vertical-align:middle;margin-left:3px"></i> שלח איפוס סיסמה
               </button>`:''}
-              ${u.email?`<button onclick="event.stopPropagation();adminChangeEmail('${u.uid}','${esc(u.email)}','${esc(u.name)}')"
+              ${u.email?`<button onclick="event.stopPropagation();adminChangeEmail(${_aq(u.uid)},${_aq(u.email)},${_aq(u.name)})"
                 style="margin-top:4px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3);color:#a5b4fc;
                 border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
                 <i data-lucide="mail" style="width:12px;height:12px;vertical-align:middle;margin-left:3px"></i> שנה מייל
               </button>`:''}
-              <button onclick="event.stopPropagation();adminDeleteUser('${u.uid}','${esc(u.name)}','${esc(u.email)}')"
+              <button onclick="event.stopPropagation();adminDeleteUser(${_aq(u.uid)},${_aq(u.name)},${_aq(u.email)})"
                 style="margin-top:4px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#fca5a5;
                 border-radius:7px;padding:4px 10px;font-family:var(--font);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
                 <i data-lucide="trash-2" style="width:12px;height:12px;vertical-align:middle;margin-left:3px"></i> מחק לקוח
@@ -177,7 +181,7 @@ async function renderAdmin(){
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
               ${[...u.snapshots].reverse().slice(0,6).map(s=>`
                 <div style="text-align:center;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;min-width:70px">
-                  <div style="font-size:10px;color:var(--t3);margin-bottom:3px">${s.label}</div>
+                  <div style="font-size:10px;color:var(--t3);margin-bottom:3px">${esc(s.label)}</div>
                   <div style="font-size:12px;font-weight:700;color:${s.netWorth>=0?'var(--teal)':'var(--red)'}">${fmt(s.netWorth)}</div>
                 </div>`).join('')}
             </div>
@@ -204,7 +208,7 @@ async function renderAdmin(){
     }
   }catch(e){
     console.error('Admin error:',e);
-    if(listEl)listEl.innerHTML=`<p style="color:var(--red);font-size:13px;text-align:right">שגיאה: ${e.message}</p>`;
+    if(listEl)listEl.innerHTML=`<p style="color:var(--red);font-size:13px;text-align:right">שגיאה: ${esc(e.message)}</p>`;
   }
 }
 
