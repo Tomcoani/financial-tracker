@@ -3,6 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+// BETA (Tom, 2026-12-06, v=194, security review) — on a device the beta user signed in on
+// (localStorage betaDevice, see isBetaDevice in core.js). GitHub Pages can't send security headers,
+// so: a Content-Security-Policy <meta> (what may load / where data may go — limits what injected code
+// could do) and no running inside another site's frame (clickjacking). Must stay the first script.
+(function(){try{
+  if(localStorage.getItem('betaDevice')!=='1')return;
+  var csp=["default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://cdnjs.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net",
+    "worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://open.er-api.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://tessdata.projectnaptha.com",
+    "frame-src https://clientworth-91908.firebaseapp.com",
+    "object-src 'none'","base-uri 'self'","form-action 'self'"].join('; ');
+  var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content=csp;
+  document.head.appendChild(m);
+  if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}
+}catch(e){}})();
+</script>
 <title>מעקב פיננסי | Tom Ani</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#42ebd6">
@@ -10,8 +31,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=193">
-<link rel="stylesheet" href="styles/lessons.css?v=193">
+<link rel="stylesheet" href="styles/main.css?v=194">
+<link rel="stylesheet" href="styles/lessons.css?v=194">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -891,26 +912,26 @@
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
      Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=193"></script>
-<script defer src="js/cashflow-goals.js?v=193"></script>
-<script defer src="js/pension.js?v=193"></script>
-<script defer src="js/networth.js?v=193"></script>
-<script defer src="js/portfolio.js?v=193"></script>
-<script defer src="js/dashboard.js?v=193"></script>
-<script defer src="js/settings.js?v=193"></script>
-<script defer src="js/admin.js?v=193"></script>
-<script defer src="js/misc.js?v=193"></script>
-<script defer src="js/budget.js?v=193"></script>
-<script defer src="js/budget-detail.js?v=193"></script>
-<script defer src="js/budget-accounts.js?v=193"></script>
-<script defer src="js/budget-period.js?v=193"></script>
-<script defer src="js/month-close.js?v=193"></script>
-<script defer src="js/half-year.js?v=193"></script>
-<script defer src="js/today.js?v=193"></script>
-<script defer src="js/card-month.js?v=193"></script>
-<script defer src="js/help-center.js?v=193"></script>
-<script defer src="js/statement-import.js?v=193"></script>
-<script defer src="js/lessons.js?v=193"></script>
-<script defer src="js/course-tools.js?v=193"></script>
+<script defer src="js/core.js?v=194"></script>
+<script defer src="js/cashflow-goals.js?v=194"></script>
+<script defer src="js/pension.js?v=194"></script>
+<script defer src="js/networth.js?v=194"></script>
+<script defer src="js/portfolio.js?v=194"></script>
+<script defer src="js/dashboard.js?v=194"></script>
+<script defer src="js/settings.js?v=194"></script>
+<script defer src="js/admin.js?v=194"></script>
+<script defer src="js/misc.js?v=194"></script>
+<script defer src="js/budget.js?v=194"></script>
+<script defer src="js/budget-detail.js?v=194"></script>
+<script defer src="js/budget-accounts.js?v=194"></script>
+<script defer src="js/budget-period.js?v=194"></script>
+<script defer src="js/month-close.js?v=194"></script>
+<script defer src="js/half-year.js?v=194"></script>
+<script defer src="js/today.js?v=194"></script>
+<script defer src="js/card-month.js?v=194"></script>
+<script defer src="js/help-center.js?v=194"></script>
+<script defer src="js/statement-import.js?v=194"></script>
+<script defer src="js/lessons.js?v=194"></script>
+<script defer src="js/course-tools.js?v=194"></script>
 </body>
 </html>

@@ -154,6 +154,9 @@ let allLeads = [];
 let activeFilter = 'all';
 
 /* ── auth ── */
+// A value from a lead (written by anyone, the form is public) as a JS argument inside onclick="...":
+// JSON-quoted then HTML-escaped, so it can't break out and run code (security review, 2026-12-06)
+function jq(s){ return esc(JSON.stringify(String(s==null?'':s))); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function show(id){ document.getElementById(id).classList.remove('hidden'); }
 function hide(id){ document.getElementById(id).classList.add('hidden'); }
@@ -240,10 +243,10 @@ function renderList(){
     const tier=TIER[l.eligibilityTier]||{t:'—',c:'b-low'};
     const contact=l.wantsContact?'<span class="badge b-contact">רוצה שיחזרו אליו</span>':'';
     const status=STATUS_HE[l.status]||l.status||'חדש';
-    const fileCount=l.filesUploaded||0;
+    const fileCount=parseInt(l.filesUploaded,10)||0; // a number only — the lead is written by the public form
     return `
-    <div class="lead" id="lead-${l.id}">
-      <div class="lead-head" onclick="toggleLead('${l.id}')">
+    <div class="lead" id="lead-${esc(l.id)}">
+      <div class="lead-head" onclick="toggleLead(${jq(l.id)})">
         <span class="lead-name">${esc(l.name)||'ללא שם'}</span>
         <span class="badge ${tier.c}">${tier.t}</span>
         ${contact}
@@ -260,7 +263,7 @@ function renderList(){
           <div class="kv"><span class="k">מצב משפחתי</span><span class="v">${esc(l.marital)}${l.marriageYear?' · '+esc(l.marriageYear):''}</span></div>
           <div class="kv"><span class="k">שכר</span><span class="v">${esc(l.salary)}${l.spouseSalary?' · בן/בת זוג: '+esc(l.spouseSalary):''}</span></div>
           <div class="kv"><span class="k">אישור יצירת קשר</span><span class="v">${esc(l.consent)}</span></div>
-          <div class="kv"><span class="k">ניקוד זכאות</span><span class="v">${l.eligibilityScore ?? '—'}</span></div>
+          <div class="kv"><span class="k">ניקוד זכאות</span><span class="v">${esc(l.eligibilityScore ?? '—')}</span></div>
         </div>
 
         ${(l.triggers&&l.triggers.length)?`<div class="sec-title">עילות שזוהו</div><div class="trigs">${l.triggers.map(t=>`<span class="trig">${esc(t)}</span>`).join('')}</div>`:''}
@@ -279,10 +282,10 @@ function renderList(){
 
         <div class="status-row">
           <label>סטטוס:</label>
-          <select onchange="changeStatus('${l.id}', this.value)">
+          <select onchange="changeStatus(${jq(l.id)}, this.value)">
             ${['new','contacted','docs-received','done'].map(s=>`<option value="${s}"${(l.status||'new')===s?' selected':''}>${STATUS_HE[s]}</option>`).join('')}
           </select>
-          <button class="del-btn" onclick="deleteLead('${l.id}')">🗑 מחיקת ליד</button>
+          <button class="del-btn" onclick="deleteLead(${jq(l.id)})">🗑 מחיקת ליד</button>
         </div>
       </div>
     </div>`;
@@ -295,7 +298,8 @@ function renderFiles(l){
   Object.keys(FILE_LABELS).forEach(kind=>{
     (f[kind]||[]).forEach(file=>{
       // Files are readable by admin only, so resolve the download URL on click.
-      const ref = file.path ? `openFile('${esc(file.path)}', this)` : `window.open('${esc(file.url)}','_blank')`;
+      const ref = file.path ? `openFile(${jq(file.path)}, this)` : (/^https:\/\//i.test(String(file.url||'')) ? `window.open(${jq(file.url)},'_blank','noopener')` : '');
+      if(!ref) return; // a url that isn't https (javascript:...) isn't opened
       parts.push(`<button class="file-link" onclick="${ref}">📄 ${FILE_LABELS[kind]} — ${esc(file.name)}</button>`);
     });
   });

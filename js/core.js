@@ -60,6 +60,15 @@ function isBeta(){
   const e=String(u.email||'').toLowerCase();
   return e===ADMIN_EMAIL||BETA_USERS.includes(e);
 }
+// Before sign-in there's no user to ask: a device where the beta user once signed in counts as beta
+// (login / registration screen changes, the security headers in index.html)
+function isBetaDevice(){
+  if(isBeta())return true;
+  try{return localStorage.getItem('betaDevice')==='1';}catch(e){return false;}
+}
+// BETA (Tom, 2026-12-06, v=194, security review): one login error for a wrong email OR password
+// (separate ones told an attacker which emails are registered) + 8-char minimum password
+const secLoginOn=()=>isBetaDevice();
 // The "מה באת לעשות היום?" board (today.js) + its monthly track: released to every client on
 // 2026-11-18 (Tom). It replaces the separate home-page cards of the half-yearly update and the
 // monthly close. false = back to beta-only.
@@ -170,6 +179,8 @@ auth.onAuthStateChanged(async user=>{
     }
     CU=user.uid;
     try{localStorage.setItem('hadSession','1');localStorage.removeItem('signOutWhy');}catch(e){}
+    // a device the beta user signed in on gets the login-screen betas too (see isBetaDevice)
+    try{if(isBeta())localStorage.setItem('betaDevice','1');}catch(e){}
     // Ensure parent /users/{uid} doc exists for admin listing
     // lastLogin = every time the app is opened signed in (the admin list is sorted by it)
     db.collection('users').doc(CU).set({email:user.email||'',firstSeen:user.metadata.creationTime||null,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});
@@ -327,7 +338,8 @@ async function doLogin(){
 async function doReg(){
   const name=v('rn'),e=v('ru'),p=v('rp');
   if(!name||!e||!p)return showErr('נא למלא את כל השדות');
-  if(p.length<6)return showErr('סיסמה חייבת להיות לפחות 6 תווים');
+  const minPw=secLoginOn()?8:6;
+  if(p.length<minPw)return showErr('סיסמה חייבת להיות לפחות '+minPw+' תווים');
   localStorage.setItem('lastTouch',String(Date.now())); // fresh registration — reset idle timer
   try{
     const cred=await auth.createUserWithEmailAndPassword(e,p);
@@ -350,13 +362,20 @@ async function doForgotPassword(){
     document.getElementById('aerr').style.color='var(--teal)';
     showErr('✓ מייל איפוס נשלח ל-'+email+'. בדוק את תיבת הדואר — כולל תיקיית ספאם!');
   }catch(e){
+    // (secLoginOn) "no such user" looks like a sent mail — it doesn't tell who is registered
+    if(secLoginOn()&&e.code==='auth/user-not-found'){
+      const a=document.getElementById('aerr');a.style.background='rgba(66,235,214,.1)';a.style.borderColor='rgba(66,235,214,.3)';a.style.color='var(--teal)';
+      showErr('✓ אם '+email+' רשום במערכת, נשלח אליו מייל איפוס. בדוק את תיבת הדואר — כולל תיקיית ספאם!');return;
+    }
     showErr(fbErr(e.code)||'שגיאה בשליחת מייל איפוס');
   }
 }
 function fbErr(c){
+  if(secLoginOn()&&(c==='auth/user-not-found'||c==='auth/wrong-password'))c='auth/invalid-credential';
   const m={'auth/user-not-found':'משתמש לא קיים','auth/wrong-password':'סיסמה שגויה',
     'auth/email-already-in-use':'אימייל זה כבר קיים','auth/invalid-email':'אימייל לא תקין',
-    'auth/invalid-credential':'אימייל או סיסמה שגויים','auth/too-many-requests':'יותר מדי ניסיונות'};
+    'auth/invalid-credential':'אימייל או סיסמה שגויים','auth/too-many-requests':'יותר מדי ניסיונות',
+    'auth/weak-password':'הסיסמה חלשה מדי — בחרו סיסמה ארוכה יותר'};
   return m[c]||'שגיאה: '+c;
 }
 
