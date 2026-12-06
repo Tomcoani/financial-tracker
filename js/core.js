@@ -18,6 +18,43 @@ firebase.initializeApp({
 });
 const auth=firebase.auth();
 const db=firebase.firestore();
+// ══ APP CHECK ══ BETA (Tom, 2026-12-06, security step 5) — on a device the beta user signed in on.
+// Invisible reCAPTCHA Enterprise proves requests come from this site, not a script with the public key.
+// The Firebase console is in monitor mode (nothing blocked yet). A device that can't get a token would be
+// blocked once enforced, so Tom gets an email (Make scenario 10296076), at most once a day per device.
+const APP_CHECK_KEY='6Ld-1UAuAAAAAMjSLqi6in0eHs5UDd__wV8mBkyr';
+const APP_CHECK_HOOK='https://hook.eu2.make.com/5lacpt9t4gtljc1nmkt4jhoz9l5dq22e';
+let _acReported=false;
+function reportAppCheckFail(err){
+  try{
+    if(_acReported)return;_acReported=true;
+    const day=new Date().toISOString().slice(0,10);
+    if(localStorage.getItem('appCheckFail')===day)return;
+    localStorage.setItem('appCheckFail',day);
+    console.warn('App Check failed',err);
+    const send=()=>{
+      const u=auth.currentUser;
+      const body=new URLSearchParams({type:'appcheck',email:(u&&u.email)||'(לא מחובר)',uid:(u&&u.uid)||'',
+        code:String((err&&err.code)||''),msg:String((err&&err.message)||err||'').slice(0,300),
+        mode:'monitor (לא נחסם בפועל עדיין)',ua:String(navigator.userAgent||'').slice(0,200)});
+      fetch(APP_CHECK_HOOK,{method:'POST',body,mode:'no-cors',keepalive:true}).catch(()=>{});
+    };
+    const un=auth.onAuthStateChanged(()=>{un();send();});
+  }catch(e){}
+}
+(function(){
+  let on=false;try{on=localStorage.getItem('betaDevice')==='1';}catch(e){}
+  if(!on||!firebase.appCheck)return;
+  try{
+    const ac=firebase.appCheck();
+    ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_KEY),true);
+    ac.onTokenChanged(()=>{},reportAppCheckFail);
+    ac.getToken().catch(reportAppCheckFail);
+    // the reCAPTCHA badge is hidden (CSS in index.html), so Google's required notice shows on the login screen
+    const note=()=>{const el=document.getElementById('recaptcha-note');if(el)el.style.display='';};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',note);else note();
+  }catch(e){reportAppCheckFail(e);}
+})();
 // Stay signed in on this device until "יציאה" or 24h without activity (IDLE AUTO-LOGOUT below)
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.warn('auth persistence',e));
 // Why the last session ended — shown on the login screen, so an unexpected sign-out can be traced:
