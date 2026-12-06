@@ -1,8 +1,39 @@
 
 // ══ PENSION ══
+// ── Products fold to one row: name + last update date (Tom, 2026-12-06, v=198, beta) ──
+// Every product starts folded; a click on the row opens it, ▲ folds it back, and the button by the
+// title folds / opens them all. Which ones are open is per page load only (not saved). A new product,
+// or one without a name yet, opens so it can be filled.
+const penFoldOn=()=>isBeta();
+let _penOpen=new Set();
+function penFolded(p,i){return penFoldOn()&&!_penOpen.has(i)&&!!(p.name||'').trim();}
+function penToggle(i){if(_penOpen.has(i))_penOpen.delete(i);else _penOpen.add(i);renderPension();}
+function penFoldAll(){
+  const ps=D.pension||[],anyOpen=ps.some((p,i)=>!penFolded(p,i));
+  _penOpen=anyOpen?new Set():new Set(ps.map((p,i)=>i));
+  renderPension();
+}
+function penFoldAllBtn(){
+  const b=document.getElementById('pen-fold-all');if(!b)return;
+  const ps=D.pension||[];
+  if(!penFoldOn()||!ps.length){b.style.display='none';return;}
+  b.style.display='';
+  b.textContent=ps.some((p,i)=>!penFolded(p,i))?'▲ צמצום הכל':'▼ הרחבת הכל';
+}
+function penDateStr(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:'';}
+function mkPenFolded(p,i){
+  const d=document.createElement('div');d.className='pen-card pen-folded';
+  const dt=penDateStr(p.date);
+  d.innerHTML=`<div class="pen-row" onclick="penToggle(${i})" title="${g('לחץ','לחצי')} להרחבה">
+    <span class="pen-row-name">${esc(p.name)}</span>
+    <span class="pen-row-date">${dt?'עודכן: '+dt:'לא עודכן'}</span>
+    <span class="pen-fold" aria-hidden="true">▼</span></div>`;
+  return d;
+}
 function renderPension(){
   const el=document.getElementById('pension-list');el.innerHTML='';
   const list=(D.pension||[]).map((p,i)=>[p,i]);
+  penFoldAllBtn();
   // Always the same order (released to everyone, Tom, 2026-11-22, v=170), whatever order they were filled in — pension, gemel, study fund,
   // anything else, a product not named yet last (Tom: no own slot for ביטוח מנהלים). Display only: D.pension keeps its
   // order, every card keeps its own index (i). Within a kind, by name (בן זוג א before ב, קרן 1 before 2).
@@ -48,6 +79,7 @@ function penRank(p){
   return 3;
 }
 function mkPen(p,i){
+  if(penFolded(p,i))return mkPenFolded(p,i);
   const isKeren=(p.name||'').includes('השתלמות');
   const feeDepNum=parseFloat(p.feesDeposit)||0;
   const feeAccNum=parseFloat(p.feesAccum)||0;
@@ -72,6 +104,7 @@ function mkPen(p,i){
     <div class="pen-head">
       <input class="pnin" value="${esc(p.name)}" placeholder="שם המוצר (${g('לחץ','לחצי')} לעריכה)" data-i="${i}" data-f="name" oninput="pu(this)"/>
       <div class="pbadge">${p.amount?fmt(parseFloat(p.amount)):''}</div>
+      ${penFoldOn()?`<button type="button" class="pen-fold" onclick="penToggle(${i})" title="צמצום">▲</button>`:''}
       <button class="bdel" onclick="delPen(${i})">×</button>
     </div>
     <div class="pr2">
@@ -104,7 +137,7 @@ function mkPen(p,i){
 function pu(el){
   const i=+el.dataset.i,f=el.dataset.f;
   D.pension[i][f]=el.value;
-  _penTypedAt=Date.now();
+  _penTypedAt=Date.now();_penOpen.add(i); // a card being filled stays open when the page redraws
   const badge=el.closest('.pen-card').querySelector('.pbadge');
   if(badge)badge.textContent=(parseFloat(D.pension[i].amount)||0)?fmt(parseFloat(D.pension[i].amount)):'';
   renderPenSum();autoSyncLocations();touchSection('pension');markDirty();
@@ -118,7 +151,7 @@ function trackUpdate(el){
   if(!D.pension[i].tracks)D.pension[i].tracks=[];
   if(!D.pension[i].tracks[ti])D.pension[i].tracks[ti]={name:'',pct:''};
   D.pension[i].tracks[ti][f]=el.value;
-  _penTypedAt=Date.now();
+  _penTypedAt=Date.now();_penOpen.add(i);
   markDirty();
 }
 function addTrack(i){
@@ -144,10 +177,11 @@ function renderPenSum(){
     <div class="stat"><label>קרן השתלמות</label><div class="val vg">${fmt(keren)}</div></div>
     <div class="stat"><label>סה"כ</label><div class="val va">${fmt(pen+keren+other)}</div></div>`;
 }
-function addPension(){D.pension.push({name:'',amount:'',date:'',house:'',feesDeposit:'',feesAccum:'',tracks:[{name:'',pct:''}]});renderPension();touchSection('pension');markDirty();}
+function addPension(){_penOpen.add((D.pension||[]).length);D.pension.push({name:'',amount:'',date:'',house:'',feesDeposit:'',feesAccum:'',tracks:[{name:'',pct:''}]});renderPension();touchSection('pension');markDirty();}
 function delPen(i){
   D.pension.splice(i,1);
   // the held order refers to indices: drop the deleted card and shift the ones after it
   if(_penOrder)_penOrder=_penOrder.filter(x=>x!==i).map(x=>x>i?x-1:x);
+  _penOpen=new Set([..._penOpen].filter(x=>x!==i).map(x=>x>i?x-1:x));
   renderPension();markDirty();
 }
