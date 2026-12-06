@@ -322,7 +322,7 @@ async function userChangePassword(){
   const newPass=document.getElementById('sec-new-pass').value;
   const confPass=document.getElementById('sec-conf-pass').value;
   if(!curPass)return show('הכנס סיסמה נוכחית',false);
-  if(!newPass||newPass.length<6)return show('סיסמה חדשה חייבת להכיל לפחות 6 תווים',false);
+  if(!newPass||newPass.length<8)return show('סיסמה חדשה חייבת להכיל לפחות 8 תווים',false); // Firebase password policy: 8 (v=195)
   if(newPass!==confPass)return show('הסיסמאות אינן תואמות',false);
   try{
     const user=auth.currentUser;

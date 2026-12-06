@@ -338,7 +338,8 @@ async function doLogin(){
 async function doReg(){
   const name=v('rn'),e=v('ru'),p=v('rp');
   if(!name||!e||!p)return showErr('נא למלא את כל השדות');
-  const minPw=secLoginOn()?8:6;
+  // 8 for everyone: Firebase's password policy enforces it at sign-up (Tom, 2026-12-06, v=195)
+  const minPw=8;
   if(p.length<minPw)return showErr('סיסמה חייבת להיות לפחות '+minPw+' תווים');
   localStorage.setItem('lastTouch',String(Date.now())); // fresh registration — reset idle timer
   try{
@@ -375,7 +376,8 @@ function fbErr(c){
   const m={'auth/user-not-found':'משתמש לא קיים','auth/wrong-password':'סיסמה שגויה',
     'auth/email-already-in-use':'אימייל זה כבר קיים','auth/invalid-email':'אימייל לא תקין',
     'auth/invalid-credential':'אימייל או סיסמה שגויים','auth/too-many-requests':'יותר מדי ניסיונות',
-    'auth/weak-password':'הסיסמה חלשה מדי — בחרו סיסמה ארוכה יותר'};
+    'auth/weak-password':'הסיסמה חלשה מדי — בחרו סיסמה ארוכה יותר',
+    'auth/password-does-not-meet-requirements':'הסיסמה חייבת להיות לפחות 8 תווים'};
   return m[c]||'שגיאה: '+c;
 }
 
