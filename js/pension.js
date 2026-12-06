@@ -1,6 +1,6 @@
 
 // ══ PENSION ══
-// ── Products fold to one row: name + last update date (Tom, 2026-12-06, v=198, beta) ──
+// ── Products fold to one row: name + amount + last update date (Tom, 2026-12-06, v=198/199, beta) ──
 // Every product starts folded; a click on the row opens it, ▲ folds it back, and the button by the
 // title folds / opens them all. Which ones are open is per page load only (not saved). A new product,
 // or one without a name yet, opens so it can be filled.
@@ -25,8 +25,9 @@ function mkPenFolded(p,i){
   const d=document.createElement('div');d.className='pen-card pen-folded';
   const dt=penDateStr(p.date);
   d.innerHTML=`<div class="pen-row" onclick="penToggle(${i})" title="${g('לחץ','לחצי')} להרחבה">
-    <span class="pen-row-name">${esc(p.name)}</span>
-    <span class="pen-row-date">${dt?'עודכן: '+dt:'לא עודכן'}</span>
+    <span class="pen-row-main"><span class="pen-row-name">${esc(p.name)}</span>
+      <span class="pen-row-date">${dt?'עודכן: '+dt:'לא עודכן'}</span></span>
+    <span class="pbadge">${p.amount?fmt(parseFloat(p.amount)):''}</span>
     <span class="pen-fold" aria-hidden="true">▼</span></div>`;
   return d;
 }
