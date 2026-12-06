@@ -1,10 +1,10 @@
 
 // ══ PENSION ══
-// ── Products fold to one row: name + amount + last update date (Tom, 2026-12-06, v=198/199, beta) ──
+// ── Products fold to one row: name + amount + last update date (Tom, 2026-12-06, beta v=198/199, released v=200) ──
 // Every product starts folded; a click on the row opens it, ▲ folds it back, and the button by the
 // title folds / opens them all. Which ones are open is per page load only (not saved). A new product,
 // or one without a name yet, opens so it can be filled.
-const penFoldOn=()=>isBeta();
+const penFoldOn=()=>true; // released to everyone (Tom, 2026-12-06, v=200)
 let _penOpen=new Set();
 function penFolded(p,i){return penFoldOn()&&!_penOpen.has(i)&&!!(p.name||'').trim();}
 function penToggle(i){if(_penOpen.has(i))_penOpen.delete(i);else _penOpen.add(i);renderPension();}
