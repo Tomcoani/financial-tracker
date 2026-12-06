@@ -278,7 +278,7 @@ function renderSettings(){
     if(!el)return;
     if(id==='set-name')el.value=s.displayName||'';
     // BETA (Tom, 2026-12-06, v=191): an empty age says "נא למלא" — "35" looked like a filled-in value
-    if(id==='set-age'){el.value=s.age||'';if(isBeta()){el.placeholder='נא למלא';el.dir='rtl';}}
+    if(id==='set-age'){el.value=s.age||'';el.placeholder='נא למלא';el.dir='rtl';} // released to everyone (Tom, 2026-12-06, v=192)
     if(id==='set-email')el.value=s.email||'';
     if(id==='set-freq')el.value=s.freq||'30';
     if(id==='set-phone')el.value=s.phone||'';
