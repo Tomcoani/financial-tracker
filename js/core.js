@@ -18,7 +18,7 @@ firebase.initializeApp({
 });
 const auth=firebase.auth();
 const db=firebase.firestore();
-// ══ APP CHECK ══ BETA (Tom, 2026-12-06, security step 5) — on a device the beta user signed in on.
+// ══ APP CHECK ══ (Tom, 2026-12-06, security step 5) — beta v=196, released to all v=197.
 // Invisible reCAPTCHA Enterprise proves requests come from this site, not a script with the public key.
 // The Firebase console is in monitor mode (nothing blocked yet). A device that can't get a token would be
 // blocked once enforced, so Tom gets an email (Make scenario 10296076), at most once a day per device.
@@ -43,8 +43,7 @@ function reportAppCheckFail(err){
   }catch(e){}
 }
 (function(){
-  let on=false;try{on=localStorage.getItem('betaDevice')==='1';}catch(e){}
-  if(!on||!firebase.appCheck)return;
+  if(!firebase.appCheck)return;
   try{
     const ac=firebase.appCheck();
     ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_KEY),true);
