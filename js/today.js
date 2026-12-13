@@ -26,7 +26,7 @@ function renderTodayBoard(){
       <span style="font-size:18px;color:var(--teal);transition:transform .2s;transform:rotate(${_tbOpen?180:0}deg)">⌄</span>
     </button>
     ${_tbOpen?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:0 18px 18px">
-      ${btn('openMonthlyTrack()','🗓️','עדכון חודשי','מעלים את קבצי הבנק והאשראי, בודקים שהכל במקום ומעדכנים את המטרות. בערך 10 דקות.',
+      ${btn('openMonthlyTrack()','🗓️','עדכון חודשי',typeof mtNoBudget==='function'&&mtNoBudget()?'מעדכנים כמה נחסך לכל מטרה. בערך 2 דקות.':'מעלים את קבצי הבנק והאשראי, בודקים שהכל במקום ומעדכנים את המטרות. בערך 10 דקות.',
         tag(!closed,closed?`${mcShortName(k)} סגור`:`${mcShortName(k)} מחכה לעדכון`))}
       ${btn('openHalfYear()','🧭','עדכון חצי־שנתי','פנסיה, תיק השקעות, מטרות ושווי נטו. בערך 20 דקות, פעם בחצי שנה.',
         tag(hyDue,hyDue?'הגיע הזמן':hyLast?'עודכן ב־'+fmtDate(hyLast):'מעודכן'))}
@@ -89,19 +89,30 @@ function _mtSimpleHtml(s){
   const check=_mtPer(s,a=>!a.has?'אחרי העלאת הקבצים':[a.misc>=1?`• ${fmt(a.misc)} ב"שונות" — לשייך לקטגוריה`:'',a.missing?`• ${a.missing} חיובי אשראי בלי פירוט`:''].filter(Boolean).join(' · ')||'✓ הכל משויך');
   const lu=_hyLU('goals'),goalsList=typeof _hyGoals==='function'?_hyGoals():[];
   const goals=!goalsList.length?'אין מטרות פעילות':lu?(s.goals?'• עודכנו לאחרונה ב־':'✓ עודכנו ב־')+fmtDate(lu):'• עוד לא עודכנו';
-  const left=s.files||s.check||s.goals;
+  // (v=202) a client who doesn't follow the monthly budget hides the files + check tasks (D.settings.mtNoBudget)
+  const nb=mtNoBudget();
+  const left=(nb?0:s.files||s.check)||s.goals;
   const saved=_mcSaved(s.k),prev=_mcPrev(s.k),hasPrev=_mcStatus(prev).some(a=>a.has),prevSaved=hasPrev?_mcSaved(prev):0,streak=mcStreak();
-  return `<div style="font-size:13px;color:var(--t2);margin:0 0 12px">3 דברים קטנים ו${m} מעודכן. אפשר לעצור באמצע ולחזור — הכל נשמר.</div>
-    ${task(1,!s.files,'מעלים את הקבצים של '+m,files,can?b('📥 העלאה','mtUpload()',!!s.files):'')}
-    ${task(2,!s.files&&!s.check,'בודקים שהכל במקום',check,b('לפתוח את '+m,'mtOpenMonth()',!s.files&&!!s.check))}
-    ${goalsList.length?task(3,!s.goals,'מעדכנים את המטרות',goals,b('🎯 לעדכון',"mtGoTab('goals')",!s.files&&!s.check&&!!s.goals)+(s.goals?`<button onclick="mtMark('goals')" style="${_HY_SMALL}">כבר מעודכנות</button>`:'')):''}
-    ${s.st.some(a=>a.has)?`<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(66,235,214,.07);border:1px solid var(--teal-border);border-radius:12px;padding:12px 14px;margin:12px 0">
+  const sw=`<div style="text-align:center;margin-top:10px"><button onclick="mtSetNoBudget(${!nb})" style="background:none;border:none;color:var(--t3);font-family:var(--font);font-size:12px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${nb?'רוצים בכל זאת לעקוב גם אחרי ההוצאות? להחזיר את הקבצים והבדיקה':'לא עוקבים אחרי ההוצאות בכל חודש? להסתיר את הקבצים והבדיקה'}</button></div>`;
+  return `<div style="font-size:13px;color:var(--t2);margin:0 0 12px">${nb?'רק לעדכן את המטרות,':(goalsList.length?3:2)+' דברים קטנים'} ו${m} מעודכן. אפשר לעצור באמצע ולחזור — הכל נשמר.</div>
+    ${nb?'':task(1,!s.files,'מעלים את הקבצים של '+m,files,can?b('📥 העלאה','mtUpload()',!!s.files):'')}
+    ${nb?'':task(2,!s.files&&!s.check,'בודקים שהכל במקום',check,b('לפתוח את '+m,'mtOpenMonth()',!s.files&&!!s.check))}
+    ${goalsList.length?task(nb?1:3,!s.goals,'מעדכנים את המטרות',goals,b('🎯 לעדכון',"mtGoTab('goals')",(nb||!s.files&&!s.check)&&!!s.goals)+(s.goals?`<button onclick="mtMark('goals')" style="${_HY_SMALL}">כבר מעודכנות</button>`:'')):(nb?task(1,false,'מוסיפים מטרה','עוד אין מטרות פעילות',b('🎯 למטרות',"mtGoTab('goals')",true)):'')}
+    ${!nb&&s.st.some(a=>a.has)?`<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(66,235,214,.07);border:1px solid var(--teal-border);border-radius:12px;padding:12px 14px;margin:12px 0">
       <span style="font-size:13px;color:var(--t2)">חסכתם ב${m}</span>
       <span style="text-align:left"><span style="font-size:22px;font-weight:800;color:${saved>=0?'var(--teal)':'var(--red)'}">${saved>=0?'':'−'}${fmt(Math.abs(saved))}</span>
       ${hasPrev?`<span style="display:block;font-size:12px;color:${saved>=prevSaved?'var(--green)':'var(--red)'}">${saved>=prevSaved?'↑':'↓'} ${fmt(Math.abs(saved-prevSaved))} לעומת ${esc(mcShortName(prev))}</span>`:''}</span></div>`:'<div style="height:6px"></div>'}
     ${s.closed?`<div style="text-align:center;font-size:14px;color:var(--green);font-weight:800;margin-bottom:8px">✅ ${m} סגור${streak>1?` · 🔥 ${streak} חודשים ברצף`:''}</div>
       <button onclick="closeMonthlyTrack()" style="width:100%;background:none;border:1px solid var(--border);color:var(--t2);border-radius:10px;padding:11px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">סגירה</button>`
-    :`<button onclick="mtClose()" style="width:100%;background:${left?'none':'var(--teal)'};color:${left?'var(--t2)':'#06121a'};border:1px solid ${left?'var(--border)':'var(--teal)'};border-radius:10px;padding:11px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">${left?'לסגור את '+m+' בכל זאת':'✅ סגרתי את '+m}</button>`}`;
+    :`<button onclick="mtClose()" style="width:100%;background:${left?'none':'var(--teal)'};color:${left?'var(--t2)':'#06121a'};border:1px solid ${left?'var(--border)':'var(--teal)'};border-radius:10px;padding:11px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">${left?'לסגור את '+m+' בכל זאת':'✅ סגרתי את '+m}</button>`}
+    ${sw}`;
+}
+function mtNoBudget(){return mtSimpleOn()&&!!(D.settings||{}).mtNoBudget;}
+function mtSetNoBudget(on){
+  D.settings=D.settings||{};
+  if(on)D.settings.mtNoBudget=true;else delete D.settings.mtNoBudget;
+  markDirty();renderMonthlyTrack();renderTodayBoard();
+  showToast(on?'העדכון החודשי יכלול רק את המטרות':'הקבצים והבדיקה חזרו לעדכון החודשי');
 }
 function renderMonthlyTrack(){
   if(mtSimpleOn()){
