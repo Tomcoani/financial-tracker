@@ -49,7 +49,10 @@ function _mcModal(){
     o.addEventListener('click',e=>{if(e.target===o)closeMonthClose();});document.body.appendChild(o);}
   return o;
 }
-function openMonthClose(){_mcModal().style.display='flex';renderMonthClose();}
+function openMonthClose(){
+  // (beta, v=201) one monthly-update screen everywhere — today.js mtSimpleOn
+  if(typeof mtSimpleOn==='function'&&mtSimpleOn()&&typeof openMonthlyTrack==='function'){openMonthlyTrack();return;}
+  _mcModal().style.display='flex';renderMonthClose();}
 function closeMonthClose(){const o=document.getElementById('mc-modal');if(o)o.style.display='none';}
 // what each account has for month k
 function _mcStatus(k){

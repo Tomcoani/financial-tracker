@@ -71,7 +71,48 @@ function _mtState(){
     goals:goals.length&&_hyOld(_hyLU('goals'),parseInt((D.settings||{}).freq,10)||30),
     closed:mcIsClosed(k)};
 }
+// ── The monthly update on ONE screen (Tom, 2026-12-13, v=201, beta) ──
+// "it looks like a lot of steps and complicated": no intro page, no 5-step bar, no ✍️/🤖 texts —
+// three tasks with their status and one button each, then the savings and "סגרתי". The budget-page
+// card (openMonthClose in month-close.js) opens this same screen.
+const mtSimpleOn=()=>isBeta();
+function _mtSimpleHtml(s){
+  const m=esc(mcShortName(s.k));
+  const task=(n,done,title,status,btns)=>`<div class="mt-task" style="background:var(--s2);border:1px solid ${done?'rgba(16,185,129,.35)':'var(--border)'};border-radius:12px;padding:12px 14px;margin-bottom:8px">
+      <span style="flex-shrink:0;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;${done?'background:var(--green);color:#06121a':'border:1.5px solid var(--teal-border);color:var(--teal)'}">${done?'✓':n}</span>
+      <span class="mt-task-text" style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:800">${title}</span>
+        <span style="display:block;font-size:12px;color:var(--t2);line-height:1.6;margin-top:2px">${status}</span></span>
+      ${btns?`<span class="mt-task-btns">${btns}</span>`:''}</div>`;
+  const b=(txt,fn,main)=>`<button onclick="${fn}" style="background:${main?'var(--teal)':'none'};color:${main?'#06121a':'var(--teal)'};border:1px solid var(--teal-border);border-radius:9px;padding:7px 12px;font-family:var(--font);font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">${txt}</button>`;
+  const can=typeof canImportStatements==='function'&&canImportStatements();
+  const files=_mtPer(s,a=>!a.has?'עוד לא הועלה כלום':(a.bank?'✓ עו"ש':'• חסר עו"ש')+' · '+(a.cards?`✓ ${a.cards===1?'פירוט אשראי':a.cards+' פירוטי אשראי'}`:'• חסר פירוט אשראי'));
+  const check=_mtPer(s,a=>!a.has?'אחרי העלאת הקבצים':[a.misc>=1?`• ${fmt(a.misc)} ב"שונות" — לשייך לקטגוריה`:'',a.missing?`• ${a.missing} חיובי אשראי בלי פירוט`:''].filter(Boolean).join(' · ')||'✓ הכל משויך');
+  const lu=_hyLU('goals'),goalsList=typeof _hyGoals==='function'?_hyGoals():[];
+  const goals=!goalsList.length?'אין מטרות פעילות':lu?(s.goals?'• עודכנו לאחרונה ב־':'✓ עודכנו ב־')+fmtDate(lu):'• עוד לא עודכנו';
+  const left=s.files||s.check||s.goals;
+  const saved=_mcSaved(s.k),prev=_mcPrev(s.k),hasPrev=_mcStatus(prev).some(a=>a.has),prevSaved=hasPrev?_mcSaved(prev):0,streak=mcStreak();
+  return `<div style="font-size:13px;color:var(--t2);margin:0 0 12px">3 דברים קטנים ו${m} מעודכן. אפשר לעצור באמצע ולחזור — הכל נשמר.</div>
+    ${task(1,!s.files,'מעלים את הקבצים של '+m,files,can?b('📥 העלאה','mtUpload()',!!s.files):'')}
+    ${task(2,!s.files&&!s.check,'בודקים שהכל במקום',check,b('לפתוח את '+m,'mtOpenMonth()',!s.files&&!!s.check))}
+    ${goalsList.length?task(3,!s.goals,'מעדכנים את המטרות',goals,b('🎯 לעדכון',"mtGoTab('goals')",!s.files&&!s.check&&!!s.goals)+(s.goals?`<button onclick="mtMark('goals')" style="${_HY_SMALL}">כבר מעודכנות</button>`:'')):''}
+    ${s.st.some(a=>a.has)?`<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(66,235,214,.07);border:1px solid var(--teal-border);border-radius:12px;padding:12px 14px;margin:12px 0">
+      <span style="font-size:13px;color:var(--t2)">חסכתם ב${m}</span>
+      <span style="text-align:left"><span style="font-size:22px;font-weight:800;color:${saved>=0?'var(--teal)':'var(--red)'}">${saved>=0?'':'−'}${fmt(Math.abs(saved))}</span>
+      ${hasPrev?`<span style="display:block;font-size:12px;color:${saved>=prevSaved?'var(--green)':'var(--red)'}">${saved>=prevSaved?'↑':'↓'} ${fmt(Math.abs(saved-prevSaved))} לעומת ${esc(mcShortName(prev))}</span>`:''}</span></div>`:'<div style="height:6px"></div>'}
+    ${s.closed?`<div style="text-align:center;font-size:14px;color:var(--green);font-weight:800;margin-bottom:8px">✅ ${m} סגור${streak>1?` · 🔥 ${streak} חודשים ברצף`:''}</div>
+      <button onclick="closeMonthlyTrack()" style="width:100%;background:none;border:1px solid var(--border);color:var(--t2);border-radius:10px;padding:11px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">סגירה</button>`
+    :`<button onclick="mtClose()" style="width:100%;background:${left?'none':'var(--teal)'};color:${left?'var(--t2)':'#06121a'};border:1px solid ${left?'var(--border)':'var(--teal)'};border-radius:10px;padding:11px;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer">${left?'לסגור את '+m+' בכל זאת':'✅ סגרתי את '+m}</button>`}`;
+}
 function renderMonthlyTrack(){
+  if(mtSimpleOn()){
+    const o=_mtModal(),scroll=o.scrollTop,s=_mtState();
+    o.innerHTML=`<div style="background:var(--s1);border:1px solid var(--border);border-radius:16px;max-width:560px;width:100%;padding:18px 18px 14px;direction:rtl">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-size:18px;font-weight:800">🗓️ עדכון חודשי · ${esc(_mcName(s.k))}</div>
+        <button onclick="closeMonthlyTrack()" aria-label="סגירה" style="background:none;border:none;color:var(--t3);font-size:22px;cursor:pointer">×</button></div>
+      ${_mtSimpleHtml(s)}</div>`;
+    o.scrollTop=scroll;return;
+  }
   const o=_mtModal(),steps=_mtSteps(),cur=steps[_mtStep],scroll=o.scrollTop,s=_mtState();
   const pill=steps.map((x,i)=>`<button onclick="mtStepTo(${i})" style="flex:1 1 0;min-width:0;background:none;border:none;border-top:3px solid ${i<=_mtStep?'var(--teal)':'var(--border)'};padding:6px 2px 0;color:${i===_mtStep?'var(--teal)':'var(--t3)'};font-family:var(--font);font-size:11px;font-weight:${i===_mtStep?800:500};cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.title}</button>`).join('');
   const body={map:_mtMapHtml,files:_mtFilesHtml,check:_mtCheckHtml,goals:_mtGoalsHtml,done:_mtDoneHtml}[cur.id](s);

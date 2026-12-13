@@ -765,3 +765,8 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
 .bcol.bcol-closed>.ch-title{margin-bottom:0}
 .bcol.bcol-closed>*:not(.ch-title){display:none!important}
 .bcol-sum{font-size:14px;font-weight:800;color:var(--t2)}
+/* monthly update on one screen (today.js _mtSimpleHtml, beta v=201) */
+.mt-task{display:flex;align-items:center;gap:12px;}
+.mt-task-btns{flex-shrink:0;display:flex;flex-direction:column;gap:5px;align-items:stretch;}
+@media(max-width:520px){.mt-task{flex-wrap:wrap;}.mt-task-text{flex:1 1 calc(100% - 44px)!important;}
+  .mt-task-btns{flex-direction:row;flex-wrap:wrap;width:100%;padding-right:40px;}}
