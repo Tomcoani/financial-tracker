@@ -9,7 +9,7 @@
 // amounts follow (only the difference moves, so typed-in amounts are kept).
 let _budgetOpenRow=null,_budgetEditTx=null;
 const _bNum=v=>parseFloat(String(v||0).replace(/,/g,''))||0;
-const _BSEC_LBL={income:'הכנסות',needs:'צרכים',wants:'כיף',invest:'העברה להשקעות',business:'עסק',bizInvest:'עסק — העברה להשקעות',bizIncome:'הכנסות העסק'};
+const _BSEC_LBL={income:'הכנסות',needs:'צרכים',wants:'כיף',invest:'העברה להשקעות',business:'עסק',bizInvest:'עסק — העברה להשקעות',bizIncome:'הכנסות העסק',oneoffInc:'הכנסה בלתי תזרימית',oneoffExp:'הוצאה בלתי תזרימית'};
 function budgetRowTx(sec,name){
   const tx=curBudget().tx;if(!Array.isArray(tx)||!name)return [];
   const k=sec+'|'+String(name).trim();
@@ -872,7 +872,7 @@ function budgetGapHtml(m,bk,diff,open){
   const listed=(sec,n)=>(m.tx||[]).filter(x=>!x.off&&x.k===sec+'|'+n).reduce((s,x)=>s+x.a,0);
   const hand=secs=>{const out=[];secs.forEach(sec=>(m[sec]||[]).forEach(r=>{const n=(r.name||'').trim();if(!n)return;
     const v=_bNum(r.amount)-listed(sec,n);if(Math.abs(v)>=1)out.push({n,a:v,sec});}));return out;};
-  const manExp=hand(['needs','wants','invest','business','bizInvest']),manInc=hand(['income','bizIncome']);
+  const manExp=hand(['needs','wants','invest','business','bizInvest','oneoffExp']),manInc=hand(['income','bizIncome','oneoffInc']);
   const cardTx=(m.tx||[]).filter(x=>!isBank(x)&&!isInc(x.k)).reduce((s,x)=>s+(x.dir==='in'?-x.a:x.a),0); // ("not counted" items carry their direction)
   // card bills after the bank file's last day are already left out of diff (renderBudgetBank)
   const cardBills=(bk.cards||[]).reduce((s,c)=>s+c.a,0)+(m.cardSegs||[]).filter(s=>bk.to&&s.d&&s.d>bk.to).reduce((s,x)=>s+x.a,0);
@@ -976,7 +976,8 @@ function renderBudgetBank(){
   const ck=D.budgetCurMonth,cardOut=x=>!x.off&&!/^(skip|income|bizIncome)\|/.test(x.k||'');
   const shiftOut=(m.tx||[]).filter(x=>x.bm&&x.bm!==ck&&cardOut(x)).reduce((s,x)=>s+x.a,0);
   const shiftIn=Object.entries(D.budgetMonths||{}).filter(([k])=>k!==ck).reduce((s,[,mm])=>s+(mm.tx||[]).filter(x=>x.bm===ck&&cardOut(x)).reduce((a,x)=>a+x.a,0),0);
-  const inc=sum(m.income)+sum(m.bizIncome)+offOf(true),exp=sum(m.needs)+sum(m.wants)+sum(m.invest)+sum(m.business)+sum(m.bizInvest)+offOf(false)-shiftOut+shiftIn;
+  // non-cash-flow rows (budget.js, beta) are out of the budget's figures, but the money did move
+  const inc=sum(m.income)+sum(m.bizIncome)+sum(m.oneoffInc)+offOf(true),exp=sum(m.needs)+sum(m.wants)+sum(m.invest)+sum(m.business)+sum(m.bizInvest)+sum(m.oneoffExp)+offOf(false)-shiftOut+shiftIn;
   const hasBal=bk.opening!=null&&bk.closing!=null;
   const actual=hasBal?bk.closing-bk.opening:0;
   // bk.invest = everything the bank file saw going to / coming back from investments; the part

@@ -76,8 +76,28 @@ const BUDGET_SECTIONS={
   bizInvest:{color:'#60a5fa',ph:'הפקדה (פנסיה, קרן השתלמות...)',totalLbl:'סה"כ הועבר להשקעות'},
   // money moved to investments / savings (any account): not spending and not income — it stays
   // the client's money. Counted out of the cashflow like the deposits above, shown as savings.
-  invest:{color:'#60a5fa',ph:'לאן הועבר (שוק ההון, קרן כספית, פיקדון...)',totalLbl:'סה"כ הועבר להשקעות'}
+  invest:{color:'#60a5fa',ph:'לאן הועבר (שוק ההון, קרן כספית, פיקדון...)',totalLbl:'סה"כ הועבר להשקעות'},
+  // non-cash-flow (one-off) money: recorded so the month matches reality, but kept OUT of the
+  // regular figures (the headline, the goals tile, the trend). Only the bank check counts it.
+  oneoffInc:{color:'var(--teal)',ph:'למשל: החזר מס, מתנה, מכירת רכב...',totalLbl:'סה"כ הכנסות בלתי תזרימיות'},
+  oneoffExp:{color:'#f472b6',ph:'למשל: קניית רכב, שיפוץ, חתונה...',totalLbl:'סה"כ הוצאות בלתי תזרימיות'}
 };
+// BETA (Tom, 2026-12-16): the "בלתי תזרימי" card on the budget page
+function budgetOneoffOn(){return typeof isBeta==='function'&&isBeta();}
+function budgetOneoffTotals(m){const sum=rows=>(rows||[]).reduce((s,r)=>s+budgetRowAmt(r),0);return {inc:sum(m&&m.oneoffInc),exp:sum(m&&m.oneoffExp)};}
+function renderBudgetOneoff(){
+  const card=document.getElementById('budget-oneoff-card');if(!card)return;
+  if(!budgetOneoffOn()){card.style.display='none';return;}
+  card.style.display='';
+  ['oneoffInc','oneoffExp'].forEach(renderBudgetSection);
+  renderBudgetOneoffSum();
+}
+// the totals next to the (collapsible) card's title
+function renderBudgetOneoffSum(){
+  const el=document.getElementById('budget-oneoff-sum');if(!el)return;
+  const t=budgetOneoffTotals(curBudget());
+  el.innerHTML=[t.inc?'הכנסות '+iln(fmt(t.inc)):'',t.exp?'הוצאות '+iln(fmt(t.exp)):''].filter(Boolean).join(' · ').replace(/^(.)/,'· $1');
+}
 const INVEST_DEFAULT_ROWS=()=>[{name:'השקעות בשוק ההון',amount:''},{name:'קרן כספית / פיקדון',amount:''}];
 const BIZ_INVEST_DEFAULT_ROWS=()=>[{name:'הפקדה לפנסיה',amount:''},{name:'הפקדה לקרן השתלמות',amount:''}];
 // ── Employment profile (global, not per month): שכיר / עצמאי (or both) ──
@@ -336,6 +356,7 @@ function renderBudget(){
   renderIncomeHint();
   if(!Array.isArray(curBudget().invest))curBudget().invest=INVEST_DEFAULT_ROWS();
   ['income','needs','wants','invest'].forEach(renderBudgetSection);
+  renderBudgetOneoff();
   renderBudgetBusiness();
   renderBudgetSummary();
   if(typeof renderMonthCloseBanners==='function')renderMonthCloseBanners(); // (month-close.js)
@@ -830,8 +851,19 @@ function renderBudgetSummary(){
   const exp=needs+wants+biz,saved=inc-exp-inv;
   const pct=v=>inc>0?Math.round(v/inc*100):0;
   const needsPct=pct(needs),wantsPct=pct(wants),bizPct=pct(biz),invPct=pct(inv),savePct=pct(saved);
+  // non-cash-flow money (beta): shown apart, never inside the regular figures; not in the business view
+  if(typeof renderBudgetOneoffSum==='function')renderBudgetOneoffSum();
+  const oo=budgetOneoffOn()&&view!=='business'?budgetOneoffTotals(curBudget()):{inc:0,exp:0};
+  const oneoffBox=base=>{
+    if(!oo.inc&&!oo.exp)return '';
+    const tot=base+oo.inc-oo.exp;
+    return `<div style="margin-top:10px;background:rgba(244,114,182,.07);border:1px solid rgba(244,114,182,.3);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--t2);text-align:center;line-height:1.7">
+      🧾 בלתי תזרימי החודש: ${[oo.inc?'הכנסות '+iln(fmt(oo.inc)):'',oo.exp?'הוצאות '+iln(fmt(oo.exp)):''].filter(Boolean).join(' · ')}
+      <div style="color:var(--t3)">לא נכלל בחישוב של החודש הרגיל. יחד איתו: ${tot>=0?'נשארו':'גירעון של'} <b style="color:${tot>=0?'var(--teal)':'var(--red)'}">${iln(fmt(Math.abs(tot)))}</b></div>
+    </div>`;
+  };
   if(!inc&&!exp){
-    el.innerHTML=`<div class="card" style="text-align:center;color:var(--t3);font-size:13px;padding:20px">${viewBar}${view==='business'?'אין עדיין הכנסות או תשלומים של העסק בחודש הזה':view==='personal'?'אין עדיין הכנסות או הוצאות אישיות בחודש הזה':'מלאו הכנסות והוצאות למטה כדי לראות כמה חסכתם החודש 👇'}</div>`;
+    el.innerHTML=`<div class="card" style="text-align:center;color:var(--t3);font-size:13px;padding:20px">${viewBar}${view==='business'?'אין עדיין הכנסות או תשלומים של העסק בחודש הזה':view==='personal'?'אין עדיין הכנסות או הוצאות אישיות בחודש הזה':'מלאו הכנסות והוצאות למטה כדי לראות כמה חסכתם החודש 👇'}${oneoffBox(0)}</div>`;
     return;
   }
   const savedPositive=saved>=0;
@@ -910,5 +942,6 @@ function renderBudgetSummary(){
       ${view==='personal'?'<div style="margin-top:4px">🏠 רק הצד האישי — בלי הכנסות העסק ותשלומי העסק. לחצו "💼 עסק" או "🔀 משולב" כדי לראות אותם.</div>':view==='business'?'<div style="margin-top:4px">💼 רק העסק — הכנסות העסק, תשלומי העסק והפקדות לפנסיה / השתלמות.</div>':''}
       ${vatAdj?'<div style="margin-top:4px">🧾 מע"מ מחולק בין חודשים: '+(vatAdj>0?'כולל הוצאה מדומה של '+iln(fmt(vatAdj))+' (חצי מתשלום החודש הבא)':'נספר רק חצי מתשלום החודש ('+iln(fmt(-vatAdj))+' עברו לחודש הקודם)')+'</div>':''}
     </div>
+    ${oneoffBox(headVal)}
   </div>`;
 }
