@@ -82,8 +82,8 @@ const BUDGET_SECTIONS={
   oneoffInc:{color:'var(--teal)',ph:'למשל: החזר מס, מתנה, מכירת רכב...',totalLbl:'סה"כ הכנסות בלתי תזרימיות'},
   oneoffExp:{color:'#f472b6',ph:'למשל: קניית רכב, שיפוץ, חתונה...',totalLbl:'סה"כ הוצאות בלתי תזרימיות'}
 };
-// BETA (Tom, 2026-12-16): the "בלתי תזרימי" card on the budget page
-function budgetOneoffOn(){return typeof isBeta==='function'&&isBeta();}
+// The "בלתי תזרימי" card on the budget page — released to everyone (Tom, 2026-12-16, v=204)
+function budgetOneoffOn(){return true;}
 function budgetOneoffTotals(m){const sum=rows=>(rows||[]).reduce((s,r)=>s+budgetRowAmt(r),0);return {inc:sum(m&&m.oneoffInc),exp:sum(m&&m.oneoffExp)};}
 function renderBudgetOneoff(){
   const card=document.getElementById('budget-oneoff-card');if(!card)return;
