@@ -43,7 +43,9 @@ function _bRowOptions(sel){
   const biz=!!((D.budgetProfile||{}).selfEmployed);
   // + a new row right from here (e.g. "בעלי חיים" that this month doesn't have yet)
   const add=[['needs','➕ קטגוריה חדשה בצרכים...'],['wants','➕ קטגוריה חדשה בכיף...']]
-    .concat([['invest','➕ שורה חדשה בהעברה להשקעות...']]).concat(biz?[['business','➕ קטגוריה חדשה בעסק...']]:[]).concat([['income','➕ שורת הכנסה חדשה...']]);
+    .concat([['invest','➕ שורה חדשה בהעברה להשקעות...']]).concat(biz?[['business','➕ קטגוריה חדשה בעסק...']]:[]).concat([['income','➕ שורת הכנסה חדשה...']])
+    // one-off money (budget.js "בלתי תזרימי"): out of the regular figures
+    .concat([['oneoffExp','🧾 הוצאה בלתי תזרימית חדשה...'],['oneoffInc','🧾 הכנסה בלתי תזרימית חדשה...']]);
   return Object.keys(_BSEC_LBL).filter(s=>(b[s]||[]).some(r=>(r.name||'').trim())).map(s=>
     `<optgroup label="${_BSEC_LBL[s]}">`+b[s].filter(r=>(r.name||'').trim()).map(r=>{
       const v=s+'|'+r.name.trim();return `<option value="${esc(v)}"${v===sel?' selected':''}>${esc(r.name.trim())}</option>`;}).join('')+'</optgroup>').join('')
@@ -147,7 +149,7 @@ function budgetSelMove(){
   const b=curBudget(),list=(b.tx||[]).filter(x=>_bSel.ids.has(x.id)&&x.k!==k);
   if(!list.length){budgetSelStop();return;}
   // money out into an income row (or money in into an expense row) — usually a mistake; asked once
-  const toInc=/^(income|bizIncome)\|/.test(k);
+  const toInc=/^(income|bizIncome|oneoffInc)\|/.test(k);
   const odd=k.startsWith('skip|')?[]:list.filter(t=>(_bTxDir(t)==='out')===toInc);
   if(odd.length&&!confirm(`${odd.length} מהעסקאות שנבחרו הן ${toInc?'כסף שיצא מהחשבון — להכניס אותן לשורת הכנסה':'כסף שנכנס לחשבון — להכניס אותן לשורת הוצאה'}?`))return;
   list.forEach(t=>{const dir=_bTxDir(t);
@@ -254,7 +256,7 @@ function budgetAutoInvest(){
     if(!m||m.invMig||!Array.isArray(m.tx))return;
     m.invMig=1;
     const out=t=>/^עו"ש/.test(t.s||'')&&!t.off&&isInv(t.n)&&(t.dir==='out'||(!t.dir&&_B_TO_BROKER.test(t.n)));
-    const list=m.tx.filter(t=>(/^(income|bizIncome)\|/.test(t.k||'')||t.k==='skip|invest')&&out(t));
+    const list=m.tx.filter(t=>(/^(income|bizIncome|oneoffInc)\|/.test(t.k||'')||t.k==='skip|invest')&&out(t));
     if(!list.length)return;
     const dest=_budgetInvestRow(m),destK='invest|'+dest.name.trim(),fromRows={};
     list.forEach(t=>{if(t.k!=='skip|invest')fromRows[t.k]=(fromRows[t.k]||0)+t.a;t.k=destK;t.dir='out';t.edited=true;dest.amount=String(Math.round(_bNum(dest.amount)+t.a));moved++;sum+=t.a;});
@@ -316,7 +318,7 @@ function budgetAutoCardBills(){
     const list=m.tx.filter(t=>/^עו"ש/.test(t.s||'')&&!t.off&&!String(t.k||'').startsWith('skip|')&&SIX.isCardBill(t.n));
     if(!list.length)return;
     const touched={};
-    list.forEach(t=>{const inc=/^(income|bizIncome)\|/.test(t.k);
+    list.forEach(t=>{const inc=/^(income|bizIncome|oneoffInc)\|/.test(t.k);
       if(!inc){touched[t.k]=(touched[t.k]||0)+t.a;}else touched[t.k]=touched[t.k]||0;
       t.dir=/חיוב/.test(t.n)?'out':inc?'in':'out';t.a=Math.abs(t.a);t.k='skip|card';t.edited=true;moved++;});
     Object.entries(touched).forEach(([k,s])=>{
@@ -372,7 +374,7 @@ function budgetRowMatchTx(sec,nameEnc){
 }
 // Which way the money went (in / out) — kept on the transaction when it moves between rows, so
 // the duplicate check still recognises it when the same file is uploaded again
-function _bTxDir(t){return t.dir||(/^(income|bizIncome)\|/.test(t.k||'')?'in':'out');}
+function _bTxDir(t){return t.dir||(/^(income|bizIncome|oneoffInc)\|/.test(t.k||'')?'in':'out');}
 function budgetTxEdit(id){_budgetEditTx=id;const sec=String(_budgetOpenRow||'').split('|')[0];if(sec)renderBudgetSection(sec);}
 // Move an amount between rows (the row's other, typed-in part stays as it was)
 function _budgetMoveAmt(key,delta){
@@ -389,7 +391,9 @@ function budgetTxSave(id){
   if(!k||k.startsWith('__new|')||isNaN(a)){showToast('בחרו קטגוריה וסכום');return;}
   const nEl=document.getElementById('btx-note'),oEl=document.getElementById('btx-only');
   const note=nEl?nEl.value.trim():(t.note||''),noteCh=note!==(t.note||'');
-  const single=!!(oEl&&oEl.checked); // move only this one: the merchant stays where it is elsewhere
+  // move only this one: the merchant stays where it is elsewhere. Always so for one-off money — a
+  // one-time purchase mustn't send the merchant's other months / next uploads there too
+  const single=!!(oEl&&oEl.checked)||/^oneoff/.test(k);
   const setNote=()=>{if(!noteCh)return;if(note)t.note=note;else delete t.note;};
   if(k===t.k&&a===t.a){
     if(!noteCh){budgetTxEdit(null);return;}
@@ -398,7 +402,7 @@ function budgetTxSave(id){
   }
   // money that left the account going into an income row (or the other way) — usually a mistake:
   // a transfer to investments isn't income
-  const dir=_bTxDir(t),toInc=/^(income|bizIncome)\|/.test(k);
+  const dir=_bTxDir(t),toInc=/^(income|bizIncome|oneoffInc)\|/.test(k);
   if(k!==t.k&&!k.startsWith('skip|')&&(dir==='out')===toInc&&
     !confirm(dir==='out'?`"${t.n}" — כאן כסף יצא מהחשבון. להכניס אותו לשורת הכנסה? (העברה להשקעות היא לא הכנסה — בחרו שורה בקבוצה "העברה להשקעות", או "🔁 העברה בין החשבונות שלי")`:`"${t.n}" — כאן כסף נכנס לחשבון. להכניס אותו לשורת הוצאה?`))return;
   if(!t.off){_budgetMoveAmt(t.k,-t.a);_budgetMoveAmt(k,a);} // a "לא לספור" one isn't in any row
@@ -608,7 +612,7 @@ function budgetRepeatApply(){
 // last part of the transaction id). Each upload's own identical items are legit (two coffees);
 // the extras beyond the largest single upload are duplicates.
 function _bDupKey(x){const sec=String(x.k||'').split('|')[0];
-  return x.d+'|'+Math.round(Math.abs(x.a)*100)/100+'|'+(x.dir||(sec==='income'||sec==='bizIncome'?'in':'out'))+'|'+(/^עו"ש/.test(x.s||'')?'bank':'card');}
+  return x.d+'|'+Math.round(Math.abs(x.a)*100)/100+'|'+(x.dir||(sec==='income'||sec==='bizIncome'||sec==='oneoffInc'?'in':'out'))+'|'+(/^עו"ש/.test(x.s||'')?'bank':'card');}
 function budgetFindDups(m){
   const groups={};
   (m.tx||[]).filter(x=>!x.off).forEach(x=>{(groups[_bDupKey(x)]=groups[_bDupKey(x)]||[]).push(x);});
@@ -761,7 +765,7 @@ function renderBudgetDups(){
     <button onclick="budgetRestoreFromTx()" class="btnsave" style="padding:7px 16px;font-size:12.5px">החזר את הסכומים לפי העסקאות ✓</button>
   </div>`:'';
   if(!d.length){el.innerHTML=shortHtml;return;}
-  const out=d.filter(x=>!/^(income|bizIncome)\|/.test(x.k)).reduce((s,x)=>s+x.a,0),inn=d.reduce((s,x)=>s+x.a,0)-out;
+  const out=d.filter(x=>!/^(income|bizIncome|oneoffInc)\|/.test(x.k)).reduce((s,x)=>s+x.a,0),inn=d.reduce((s,x)=>s+x.a,0)-out;
   el.innerHTML=`<div class="card" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.06)">
     <div style="font-size:13.5px;font-weight:800;color:var(--amber);margin-bottom:4px">🔁 נמצאו ${d.length} פעולות שנרשמו פעמיים החודש</div>
     <div style="font-size:12.5px;color:var(--t2);line-height:1.7;margin-bottom:6px">אותה פעולה (תאריך, סכום ומקור זהים) נכנסה משני קבצים שונים —
@@ -836,7 +840,7 @@ function budgetGoToRow(sec,nameEnc){
 // which card makes the difference. Statements are labelled "issuer digits" (e.g. "כאל 1234");
 // a bank bill carries the issuer and sometimes the card digits.
 function budgetCardSplitHtml(m,bk){
-  const isBank=x=>/^עו"ש/.test(x.s||''),isInc=k=>/^(income|bizIncome)\|/.test(k||'');
+  const isBank=x=>/^עו"ש/.test(x.s||''),isInc=k=>/^(income|bizIncome|oneoffInc)\|/.test(k||'');
   const st={};
   // an Excel statement doesn't name its issuer ("כרטיס 1234") — take it from the bank bill with those digits
   const issOfRef={};(bk.cards||[]).forEach(c=>{if(c.ref&&c.iss)issOfRef[c.ref]=c.iss;});
@@ -868,7 +872,7 @@ function budgetCardSplitHtml(m,bk){
 //   − income typed by hand
 // Anything still unexplained is shown as such.
 function budgetGapHtml(m,bk,diff,open){
-  const isBank=x=>/^עו"ש/.test(x.s||''),isInc=k=>/^(income|bizIncome)\|/.test(k||'');
+  const isBank=x=>/^עו"ש/.test(x.s||''),isInc=k=>/^(income|bizIncome|oneoffInc)\|/.test(k||'');
   const listed=(sec,n)=>(m.tx||[]).filter(x=>!x.off&&x.k===sec+'|'+n).reduce((s,x)=>s+x.a,0);
   const hand=secs=>{const out=[];secs.forEach(sec=>(m[sec]||[]).forEach(r=>{const n=(r.name||'').trim();if(!n)return;
     const v=_bNum(r.amount)-listed(sec,n);if(Math.abs(v)>=1)out.push({n,a:v,sec});}));return out;};
@@ -970,10 +974,10 @@ function renderBudgetBank(){
   el.style.display='';
   const sum=rows=>(rows||[]).reduce((s,r)=>s+_bNum(r.amount),0);
   // transactions marked "לא לספור" are out of the rows but the money did move — add them back here
-  const offOf=inc=>(m.tx||[]).filter(x=>x.off&&/^(income|bizIncome)\|/.test(x.k)===inc).reduce((s,x)=>s+x.a,0);
+  const offOf=inc=>(m.tx||[]).filter(x=>x.off&&/^(income|bizIncome|oneoffInc)\|/.test(x.k)===inc).reduce((s,x)=>s+x.a,0);
   // Card expenses filed by purchase month (card-month.js, tx.bm = billing month): the account saw
   // them in their billing month — take out the ones billed in another month, add the ones billed in this one
-  const ck=D.budgetCurMonth,cardOut=x=>!x.off&&!/^(skip|income|bizIncome)\|/.test(x.k||'');
+  const ck=D.budgetCurMonth,cardOut=x=>!x.off&&!/^(skip|income|bizIncome|oneoffInc)\|/.test(x.k||'');
   const shiftOut=(m.tx||[]).filter(x=>x.bm&&x.bm!==ck&&cardOut(x)).reduce((s,x)=>s+x.a,0);
   const shiftIn=Object.entries(D.budgetMonths||{}).filter(([k])=>k!==ck).reduce((s,[,mm])=>s+(mm.tx||[]).filter(x=>x.bm===ck&&cardOut(x)).reduce((a,x)=>a+x.a,0),0);
   // non-cash-flow rows (budget.js, beta) are out of the budget's figures, but the money did move
@@ -987,7 +991,7 @@ function renderBudgetBank(){
   const invInRows=bt.filter(x=>(fixOI||!x.off)&&/^invest\|/.test(x.k||'')).reduce((s,x)=>s+x.a,0);
   // (fixOI) a broker-looking payment the client filed as income ("אקסלנס" paying for a course) is
   // income, not money back from investments — it's in inc, so it leaves bk.invest
-  const invInInc=fixOI&&window.SIX&&SIX.isInvest?bt.filter(x=>/^(income|bizIncome)\|/.test(x.k||'')&&SIX.isInvest(x.n)).reduce((s,x)=>s-x.a,0):0;
+  const invInInc=fixOI&&window.SIX&&SIX.isInvest?bt.filter(x=>/^(income|bizIncome|oneoffInc)\|/.test(x.k||'')&&SIX.isInvest(x.n)).reduce((s,x)=>s-x.a,0):0;
   let inv=(bk.invest||0)-invInRows-invInInc; // only what isn't in the budget's rows
   // (bankInvTxOn) the investment money outside the rows = what's in "לא נספר · השקעות" now. bk.invest
   // only has what the upload recognised as a broker, so a transfer filed into the 📈 row by hand

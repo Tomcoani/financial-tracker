@@ -1011,7 +1011,7 @@ function rebuild(){
 // amount on every month's statement, and each month's payment is real.
 function txDupKey(t){return ymd(t.date)+'|'+r2(Math.abs(t.val))+'|'+(t.income?'in':'out')+'|'+(t.bank?'bank':'card|'+(t.month||SI.month));}
 function storedDupKey(x,mk){const sec=String(x.k||'').split('|')[0];
-  const dir=x.dir||(sec==='income'||sec==='bizIncome'?'in':'out'); // "not counted" items carry their own direction
+  const dir=x.dir||(sec==='income'||sec==='bizIncome'||sec==='oneoffInc'?'in':'out'); // "not counted" items carry their own direction
   // a0 = the amount as it came from the file (kept when the client corrects the amount)
   return x.d+'|'+r2(Math.abs(x.a0!==undefined?x.a0:x.a))+'|'+dir+'|'+(/^עו"ש/.test(x.s||'')?'bank':'card|'+mk);}
 function markDupTx(){
@@ -1022,7 +1022,7 @@ function markDupTx(){
     // moved between rows before the direction was kept (e.g. a transfer OUT put in an income row):
     // its row no longer tells which way the money went — recognise it either way
     if(x.edited&&!x.dir&&!String(x.k).startsWith('skip|')){
-      const inc=/^(income|bizIncome)\|/.test(x.k||'');add(storedDupKey(Object.assign({},x,{dir:inc?'out':'in'}),mk),1);}
+      const inc=/^(income|bizIncome|oneoffInc)\|/.test(x.k||'');add(storedDupKey(Object.assign({},x,{dir:inc?'out':'in'}),mk),1);}
   }));
   SI.files.forEach(f=>{
     // detail-only files are checked too: a transaction already listed must not be listed again

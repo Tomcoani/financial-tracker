@@ -546,6 +546,8 @@ function renderBudgetSection(sec){
       <input type="number" value="${fc?(bRowFxVal(row)||''):(row.amount||'')}" placeholder="0" data-no-fmt
         oninput="updateBudgetRow('${sec}',${i},'amount',this.value)" onchange="budgetRepeatOffer('${sec}',${i})"
         style="width:110px;background:var(--s2);border:1px solid var(--border);border-radius:8px;color:${meta.color};font-family:var(--font);font-size:14px;font-weight:700;padding:8px 10px;text-align:center${off?';text-decoration:line-through':''}"/>
+      ${BUDGET_ONEOFF_MOVE[sec]&&(row.name||'').trim()?`<button onclick="budgetRowOneoff('${sec}',${i})" title="${/^oneoff/.test(sec)?'להחזיר להתנהלות הרגילה של החודש':'להעביר לבלתי תזרימי (הוצאה או הכנסה חריגה)'}"
+        style="flex-shrink:0;background:none;border:none;color:${/^oneoff/.test(sec)?'var(--t3)':'#f472b6'};cursor:pointer;font-size:${/^oneoff/.test(sec)?'15':'13'}px;padding:0 1px">${/^oneoff/.test(sec)?'↩':'🧾'}</button>`:''}
       ${off?`<button onclick="budgetRowSkip('${sec}',${i})" title="להחזיר לחישוב"
         style="flex-shrink:0;background:none;border:none;color:var(--amber);cursor:pointer;font-size:14px;padding:0 1px">↩</button>`:''}
       <button onclick="removeBudgetRow('${sec}',${i})" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:18px;padding:0 2px;line-height:1;flex-shrink:0">×</button>
@@ -561,6 +563,28 @@ function renderBudgetSection(sec){
     <span id="budget-total-${sec}" style="font-size:15px;font-weight:800;color:${meta.color}">${fmt(total)}</span>
   </div>`;
   el.innerHTML=html;
+}
+// 🧾 on a row: the whole row (amount + its transactions) moves to "בלתי תזרימי", and ↩ there moves
+// it back to where it came from (row.from). Expenses → oneoffExp, income → oneoffInc.
+const BUDGET_ONEOFF_MOVE={needs:'oneoffExp',wants:'oneoffExp',income:'oneoffInc',oneoffExp:'needs',oneoffInc:'income'};
+function budgetRowOneoff(sec,i){
+  const b=curBudget(),row=(b[sec]||[])[i];if(!row)return;
+  const name=(row.name||'').trim();if(!name){showToast('קודם תנו שם לשורה');return;}
+  const back=/^oneoff/.test(sec);
+  const to=back&&BUDGET_ONEOFF_MOVE[row.from]&&!/^oneoff/.test(row.from)?row.from:BUDGET_ONEOFF_MOVE[sec];
+  if(!Array.isArray(b[to]))b[to]=[];
+  const fromK=sec+'|'+name,toK=to+'|'+name;
+  // the transactions behind the row go with it (their direction is kept for the duplicate check)
+  (b.tx||[]).forEach(t=>{if(t.k===fromK){if(typeof _bTxDir==='function')t.dir=_bTxDir(t);t.k=toK;}});
+  const ex=b[to].find(r=>(r.name||'').trim()===name);
+  if(ex)ex.amount=String(Math.round((_bNum(ex.amount)+_bNum(row.amount))*100)/100);
+  else{const nr=Object.assign({},row);if(back)delete nr.from;else nr.from=sec;b[to].push(nr);}
+  b[sec].splice(i,1);
+  if(typeof _budgetOpenRow!=='undefined'&&_budgetOpenRow===fromK)_budgetOpenRow=null;
+  touchSection('budget');markDirty();renderBudget();
+  if(!back){const c=document.getElementById('budget-oneoff-card');if(c)c.classList.remove('bcol-closed');}
+  showToast(back?'"'+name+'" חזר ל'+(BUDGET_SECTIONS[to]?BUDGET_SECTIONS[to].totalLbl.replace(/^סה"כ /,''):'התנהלות הרגילה')+' ✓'
+    :'"'+name+'" הועבר לבלתי תזרימי ✓ הוא כבר לא נספר בחישוב של החודש הרגיל');
 }
 function budgetRowSkip(sec,i){
   const row=(curBudget()[sec]||[])[i];if(!row)return;
