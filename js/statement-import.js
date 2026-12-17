@@ -856,7 +856,8 @@ function monthRows(){
   const sep=selfEmployed()&&(D.budgetProfile||{}).bizMode==='separate';
   const inv=names('invest').length?names('invest'):['השקעות בשוק ההון','קרן כספית / פיקדון'];
   return {needs:names('needs'),wants:names('wants'),invest:inv,business:biz,bizInvest:bizInv,income:names('income'),
-    bizIncome:sep?(names('bizIncome').length?names('bizIncome'):['הכנסות העסק']):[]};
+    bizIncome:sep?(names('bizIncome').length?names('bizIncome'):['הכנסות העסק']):[],
+    oneoffExp:names('oneoffExp'),oneoffInc:names('oneoffInc')}; // "בלתי תזרימי" (budget.js)
 }
 // ── Income (money coming into a bank account) ──
 // Salary-like → "משכורת"; business (payment processors, or marked 💼) → the business income row;
@@ -997,7 +998,8 @@ function rebuild(){
     }
     // 'learned' = remembered from an earlier import; 'session' = assigned just now.
     // A remembered row on the other side (personal vs business) gives way to this side's mapping.
-    if(lt!==null&&(lt==='skip'||!selfEmployed()||lt.startsWith('business|')===t.biz)){
+    // (a one-off row is neither personal nor business — it stays wherever the client put it)
+    if(lt!==null&&(lt==='skip'||/^oneoff/.test(lt)||!selfEmployed()||lt.startsWith('business|')===t.biz)){
       t.target=lt;t.how=SI.session[t.mk]!==undefined?'session':'learned';return;}
     t.target=t.biz?bizTarget(t.cat,rows):catTarget(t.cat,rows);t.how=t.target?'auto':'';
   });
@@ -1168,7 +1170,8 @@ function targetOptions(sel,rows,income){
   if(income){ // money that came in → income rows only
     const grp=(sec,lbl)=>`<optgroup label="${lbl}">`+(rows[sec]||[]).map(n=>opt(sec+'|'+n,n)).join('')+newOnes.filter(t=>t.startsWith(sec+'|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
     o+=grp('income','הכנסות')+(rows.bizIncome.length?grp('bizIncome','הכנסות העסק'):'');
-    o+='<optgroup label="אחר">'+opt('skip','🚫 לא לספור (העברה בין חשבונות / משיכה מהשקעות)')+opt('__new_income','➕ שורת הכנסה חדשה...')+'</optgroup>';
+    if(oneoffHas('oneoffInc',rows))o+=grp('oneoffInc','🧾 הכנסה בלתי תזרימית');
+    o+='<optgroup label="אחר">'+opt('skip','🚫 לא לספור (העברה בין חשבונות / משיכה מהשקעות)')+opt('__new_income','➕ שורת הכנסה חדשה...')+opt('__new_oneoffInc','🧾 הכנסה בלתי תזרימית חדשה (החזר מס, מתנה...)')+'</optgroup>';
     return o;
   }
   o+='<optgroup label="צרכים">'+rows.needs.map(n=>opt('needs|'+n,n)).join('')+newOnes.filter(t=>t.startsWith('needs|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
@@ -1176,9 +1179,12 @@ function targetOptions(sel,rows,income){
   o+='<optgroup label="📈 העברה להשקעות">'+rows.invest.map(n=>opt('invest|'+n,n)).join('')+newOnes.filter(t=>t.startsWith('invest|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
   if(selfEmployed())o+='<optgroup label="עסק">'+rows.business.map(n=>opt('business|'+n,n)).join('')+newOnes.filter(t=>t.startsWith('business|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
   if(selfEmployed())o+='<optgroup label="עסק — העברה להשקעות">'+rows.bizInvest.map(n=>opt('bizInvest|'+n,n)).join('')+newOnes.filter(t=>t.startsWith('bizInvest|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
-  o+='<optgroup label="אחר">'+opt('skip','🚫 לא לספור (העברה / החזר)')+opt('__new_needs','➕ קטגוריה חדשה בצרכים...')+opt('__new_wants','➕ קטגוריה חדשה בכיף...')+'</optgroup>';
+  if(oneoffHas('oneoffExp',rows))o+='<optgroup label="🧾 הוצאה בלתי תזרימית">'+rows.oneoffExp.map(n=>opt('oneoffExp|'+n,n)).join('')+newOnes.filter(t=>t.startsWith('oneoffExp|')).map(t=>opt(t,t.split('|')[1]+' (חדש)')).join('')+'</optgroup>';
+  o+='<optgroup label="אחר">'+opt('skip','🚫 לא לספור (העברה / החזר)')+opt('__new_needs','➕ קטגוריה חדשה בצרכים...')+opt('__new_wants','➕ קטגוריה חדשה בכיף...')+opt('__new_oneoffExp','🧾 הוצאה בלתי תזרימית חדשה (רכב, שיפוץ...)')+'</optgroup>';
   return o;
 }
+// The month already has one-off rows, or this upload just put a merchant into a new one
+function oneoffHas(sec,rows){return (rows[sec]||[]).length>0||SI.txns.some(t=>String(t.target||'').startsWith(sec+'|'));}
 // Group transactions by merchant inside a target, for compact lists
 function byMerchant(list){
   const g={};
@@ -1311,7 +1317,7 @@ function reviewView(){
   const tg={};counted.forEach(t=>{(tg[t.target]=tg[t.target]||[]).push(t);});
   const anyExisting=counted.some(t=>{const mm=D.budgetMonths[txMonth(t)];const [sec,name]=t.target.split('|');return mm&&(mm[sec]||[]).some(r=>(r.name||'').trim()===name&&num(r.amount));});
   const secBlock=(sec,lbl,color)=>{
-    const inc=sec==='income'||sec==='bizIncome',sg=inc?-1:1; // income is stored negative (money in)
+    const inc=sec==='income'||sec==='bizIncome'||sec==='oneoffInc',sg=inc?-1:1; // income is stored negative (money in)
     const ks=Object.keys(tg).filter(k=>k.startsWith(sec+'|')).sort((a,b)=>sg*(tg[b].reduce((s,t)=>s+t.val,0)-tg[a].reduce((s,t)=>s+t.val,0)));
     if(!ks.length)return '';
     const secSum=sg*ks.reduce((s,k)=>s+tg[k].reduce((a,t)=>a+t.val,0),0);
@@ -1361,7 +1367,7 @@ function reviewView(){
     <div style="font-size:13.5px;font-weight:800;margin-top:14px">כך זה ייכנס לתקציב${oneMonth?'':' <span style="font-weight:400;font-size:11.5px;color:var(--t3)">(סה"כ לכל החודשים — כל חודש יקבל את החלק שלו)</span>'}</div>
     <div style="font-size:11.5px;color:var(--t3)">לחיצה על קטגוריה מציגה את בתי העסק — ואפשר להעביר כל אחד לקטגוריה אחרת.</div>
     ${secBlock('income','💰 הכנסות','var(--teal)')}${secBlock('bizIncome','💼 הכנסות העסק','var(--teal)')}
-    ${secBlock('needs','🏠 צרכים','var(--green)')}${secBlock('wants','🎉 כיף','var(--amber)')}${secBlock('invest','📈 העברה להשקעות','#60a5fa')}${secBlock('business','💼 עסק','#c4b5fd')}${secBlock('bizInvest','📈 עסק — העברה להשקעות','#60a5fa')}
+    ${secBlock('needs','🏠 צרכים','var(--green)')}${secBlock('wants','🎉 כיף','var(--amber)')}${secBlock('invest','📈 העברה להשקעות','#60a5fa')}${secBlock('business','💼 עסק','#c4b5fd')}${secBlock('bizInvest','📈 עסק — העברה להשקעות','#60a5fa')}${secBlock('oneoffInc','🧾 הכנסות בלתי תזרימיות','var(--teal)')}${secBlock('oneoffExp','🧾 הוצאות בלתי תזרימיות','#f472b6')}
     ${skipBlock}${modeBox}${techView()}
     <div class="modal-btns" style="margin-top:16px">
       <button class="btnsnap primary" style="flex:1" onclick="SIX.apply()">מלא את ההוצאות ✓</button>
@@ -1511,15 +1517,17 @@ window.SIX={
   useDup(id){const f=SI.files.find(x=>x.id===id);if(f)f.useDup=true;rebuild();render();},
   assign(mkEnc,val){
     const mk=decodeURIComponent(mkEnc);
-    if(val==='__new_needs'||val==='__new_wants'||val==='__new_income'){
-      const name=(prompt(val==='__new_income'?'שם שורת ההכנסה החדשה:':'שם הקטגוריה החדשה:')||'').trim();
+    const NEW={__new_needs:['needs','שם הקטגוריה החדשה:'],__new_wants:['wants','שם הקטגוריה החדשה:'],__new_income:['income','שם שורת ההכנסה החדשה:'],
+      __new_oneoffExp:['oneoffExp','שם ההוצאה הבלתי תזרימית (למשל: קניית רכב, שיפוץ):'],__new_oneoffInc:['oneoffInc','שם ההכנסה הבלתי תזרימית (למשל: החזר מס, מתנה):']};
+    if(NEW[val]){
+      const name=(prompt(NEW[val][1])||'').trim();
       if(!name){render();return;}
-      val=({__new_needs:'needs',__new_wants:'wants',__new_income:'income'})[val]+'|'+name;
+      val=NEW[val][0]+'|'+name;
     }
     SI.session[mk]=val==='skip'?'skip':(val?{sec:val.split('|')[0],name:val.split('|')[1]}:undefined);
     if(!val)delete SI.session[mk];
-    // picking a business row = this merchant is business; a home row = personal
-    if(selfEmployed()&&val&&val!=='skip')SI.bizSession[mk]=val.startsWith('business|');
+    // picking a business row = this merchant is business; a home row = personal (one-off: neither)
+    if(selfEmployed()&&val&&val!=='skip'&&!/^oneoff/.test(val))SI.bizSession[mk]=val.startsWith('business|');
     rebuild();render();
   },
   toggleCard(keyEnc,on){SI.bizCards[decodeURIComponent(keyEnc)]=!!on;rebuild();render();},
@@ -1581,7 +1589,7 @@ window.SIX={
         if(!Array.isArray(m[sec]))m[sec]=[];
         let row=m[sec].find(r=>(r.name||'').trim()===name);
         if(!row){row={name,amount:''};m[sec].push(row);}
-        const inc=sec==='income'||sec==='bizIncome';
+        const inc=sec==='income'||sec==='bizIncome'||sec==='oneoffInc';
         if(SI.mode!=='add')m.tx=m.tx.filter(x=>x.k!==k); // replacing the row → replace its detail too
         const base=SI.mode==='add'?num(row.amount):0;
         // An expense row may end up negative: a refund bigger than that month's purchases in the
@@ -1668,7 +1676,9 @@ window.SIX={
     const key=keys[keys.length-1]||SI.month;
     // Remember the client's own assignments (merchant → category) for next month
     const learnedNow=new Set([...Object.keys(SI.session),...Object.keys(SI.bizSession)]).size;
-    if(Object.keys(SI.session).length)D.importMerchants=Object.assign(D.importMerchants||{},SI.session);
+    // (not one-off rows: a car bought once mustn't send the dealer's next charges there too)
+    const keep=Object.fromEntries(Object.entries(SI.session).filter(([,v])=>!(v&&/^oneoff/.test(v.sec||''))));
+    if(Object.keys(keep).length)D.importMerchants=Object.assign(D.importMerchants||{},keep);
     // personal/business per merchant, and which cards are business cards (only cards seen now)
     if(Object.keys(SI.bizSession).length)D.importMerchantBiz=Object.assign(D.importMerchantBiz||{},SI.bizSession);
     if(selfEmployed()){
