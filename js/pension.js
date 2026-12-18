@@ -71,8 +71,8 @@ setInterval(()=>{
   if(want.join()===_penOrder.join()){_penOrderAt=Date.now();return;}
   _penOrder=null;renderPension();
 },60*1000);
-// BETA (Tom, 2026-12-18): the accumulation fee is called "דמי ניהול מחיסכון" in some reports — say both
-function penAccLbl(){return typeof isBeta==='function'&&isBeta()?'דמי ניהול מצבירה / מחיסכון':'דמי ניהול מצבירה';}
+// The accumulation fee is called "דמי ניהול מחיסכון" in some reports — say both (released to everyone, Tom, 2026-12-18, v=208)
+function penAccLbl(){return 'דמי ניהול מצבירה / מחיסכון';}
 function penRank(p){
   const n=(p.name||'').trim();
   if(!n)return 4;
