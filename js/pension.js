@@ -71,6 +71,8 @@ setInterval(()=>{
   if(want.join()===_penOrder.join()){_penOrderAt=Date.now();return;}
   _penOrder=null;renderPension();
 },60*1000);
+// BETA (Tom, 2026-12-18): the accumulation fee is called "דמי ניהול מחיסכון" in some reports — say both
+function penAccLbl(){return typeof isBeta==='function'&&isBeta()?'דמי ניהול מצבירה / מחיסכון':'דמי ניהול מצבירה';}
 function penRank(p){
   const n=(p.name||'').trim();
   if(!n)return 4;
@@ -119,7 +121,7 @@ function mkPen(p,i){
         ${feeDepHint?`<span class="fee-hint ${feeDepClass}">${feeDepHint}</span>`:''}
       </div>
       <div class="pf">
-        <label>דמי ניהול מצבירה${typeof hcTip==='function'?hcTip('c-fees','מה זה דמי ניהול מצבירה'):''} <span style="color:var(--t3)">(יעד: עד ${feeAccTarget}%)</span></label>
+        <label>${penAccLbl()}${typeof hcTip==='function'?hcTip('c-fees','מה זה '+penAccLbl()):''} <span style="color:var(--t3)">(יעד: עד ${feeAccTarget}%)</span></label>
         <input type="number" value="${p.feesAccum||''}" placeholder="%" data-i="${i}" data-f="feesAccum" data-no-fmt oninput="pu(this)"/>
         ${feeAccHint?`<span class="fee-hint ${feeAccClass}">${feeAccHint}</span>`:''}
       </div>

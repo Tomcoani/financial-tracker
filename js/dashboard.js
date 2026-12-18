@@ -310,7 +310,7 @@ const VALIDATION_RULES = {
   portValue:    [0, 100000000, 'שווי השקעה'],
   portTarget:   [0, 100, 'אחוז יעד'],
   feesDeposit:  [0, 10, 'דמי ניהול מהפקדה'],
-  feesAccum:    [0, 5, 'דמי ניהול מצבירה'],
+  feesAccum:    [0, 5, 'דמי ניהול מצבירה / מחיסכון'],
 };
 function validateNum(val, ruleKey, inputEl){
   const rule = VALIDATION_RULES[ruleKey];
@@ -601,7 +601,7 @@ async function exportPDF(){
   ${penRows?`<div class="section">
     <div class="section-title">מוצרי פנסיה ואפיקי חיסכון</div>
     <table>
-      <thead><tr><th>מוצר</th><th>יתרה</th><th>בית השקעות</th><th>דמי ניהול הפקדה</th><th>דמי ניהול צבירה</th><th>בדיקה אחרונה</th></tr></thead>
+      <thead><tr><th>מוצר</th><th>יתרה</th><th>בית השקעות</th><th>דמי ניהול הפקדה</th><th>דמי ניהול מצבירה / מחיסכון</th><th>בדיקה אחרונה</th></tr></thead>
       <tbody>${penRows}</tbody>
     </table>
   </div>`:''}
