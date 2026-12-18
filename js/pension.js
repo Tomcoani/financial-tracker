@@ -78,6 +78,12 @@ function penAccLbl(){return 'דמי ניהול מצבירה / מחיסכון';}
 // target, which no provident fund meets). Legal cap 4% of deposits / 1.05% a year of the savings;
 // in practice many charge 0% of deposits, and 0.2%-0.7% of the savings — above ~0.5% is high.
 const PEN_FEE_TARGETS={keren:{dep:[0,0],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5,0.7]},pension:{dep:[1.5,2],acc:[0.1,0.2]}};
+// BETA (Tom, 2026-12-18): keren deposit fee gets the middle level too — 0% מצוין, up to 1% ניתן לשפר
+// (it was 0% or "גבוה מדי" straight away)
+function penFeeTargets(fk){
+  const t=PEN_FEE_TARGETS[fk];
+  return fk==='keren'&&typeof isBeta==='function'&&isBeta()?Object.assign({},t,{dep:[0,1]}):t;
+}
 function penFeeKind(p){
   const n=p.name||'';
   if(n.includes('השתלמות'))return 'keren';
@@ -98,7 +104,7 @@ function mkPen(p,i){
   const feeDepNum=parseFloat(p.feesDeposit)||0;
   const feeAccNum=parseFloat(p.feesAccum)||0;
   // [מצוין up to, ניתן לשפר up to] — above that: גבוה מדי
-  const fk=penFeeKind(p),FT=PEN_FEE_TARGETS[fk];
+  const fk=penFeeKind(p),FT=penFeeTargets(fk);
   const cls=(v,[g,o])=>v<=g?'fee-good':v<=o?'fee-ok':'fee-bad';
   const hint=c=>c==='fee-good'?'✓ מצוין':c==='fee-ok'?'ניתן לשפר':'גבוה מדי';
   const feeDepTarget=FT.dep[0];
