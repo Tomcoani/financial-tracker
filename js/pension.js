@@ -73,6 +73,17 @@ setInterval(()=>{
 },60*1000);
 // The accumulation fee is called "דמי ניהול מחיסכון" in some reports — say both (released to everyone, Tom, 2026-12-18, v=208)
 function penAccLbl(){return 'דמי ניהול מצבירה / מחיסכון';}
+// Fee targets per product: [מצוין up to, ניתן לשפר up to] in %. Keren and pension as before.
+// BETA (Tom, 2026-12-18): קופת גמל gets its own (it used to get the pension fund's 0.1% accumulation
+// target, which no provident fund meets). Legal cap 4% of deposits / 1.05% a year of the savings;
+// in practice many charge 0% of deposits, and 0.2%-0.7% of the savings — above ~0.5% is high.
+const PEN_FEE_TARGETS={keren:{dep:[0,0],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5,0.7]},pension:{dep:[1.5,2],acc:[0.1,0.2]}};
+function penFeeKind(p){
+  const n=p.name||'';
+  if(n.includes('השתלמות'))return 'keren';
+  if(n.includes('גמל')&&!n.includes('פנסי')&&typeof isBeta==='function'&&isBeta())return 'gemel';
+  return 'pension';
+}
 function penRank(p){
   const n=(p.name||'').trim();
   if(!n)return 4;
@@ -86,14 +97,16 @@ function mkPen(p,i){
   const isKeren=(p.name||'').includes('השתלמות');
   const feeDepNum=parseFloat(p.feesDeposit)||0;
   const feeAccNum=parseFloat(p.feesAccum)||0;
-  // deposit fees: keren target 0%, others 1.5%
-  const feeDepTarget=isKeren?0:1.5;
-  const feeDepClass=!p.feesDeposit?'':isKeren?(feeDepNum===0?'fee-good':'fee-bad'):(feeDepNum<=1.5?'fee-good':feeDepNum<=2?'fee-ok':'fee-bad');
-  const feeDepHint=!p.feesDeposit?'':(isKeren?(feeDepNum===0?'✓ מצוין':'גבוה מדי'):(feeDepNum<=1.5?'✓ מצוין':feeDepNum<=2?'ניתן לשפר':'גבוה מדי'));
-  // accum fees: keren target 0.6%, others 0.1%
-  const feeAccTarget=isKeren?0.6:0.1;
-  const feeAccClass=!p.feesAccum?'':feeAccNum<=(isKeren?0.6:0.1)?'fee-good':feeAccNum<=(isKeren?0.8:0.2)?'fee-ok':'fee-bad';
-  const feeAccHint=!p.feesAccum?'':(feeAccNum<=(isKeren?0.6:0.1)?'✓ מצוין':feeAccNum<=(isKeren?0.8:0.2)?'ניתן לשפר':'גבוה מדי');
+  // [מצוין up to, ניתן לשפר up to] — above that: גבוה מדי
+  const fk=penFeeKind(p),FT=PEN_FEE_TARGETS[fk];
+  const cls=(v,[g,o])=>v<=g?'fee-good':v<=o?'fee-ok':'fee-bad';
+  const hint=c=>c==='fee-good'?'✓ מצוין':c==='fee-ok'?'ניתן לשפר':'גבוה מדי';
+  const feeDepTarget=FT.dep[0];
+  const feeDepClass=!p.feesDeposit?'':cls(feeDepNum,FT.dep);
+  const feeDepHint=!p.feesDeposit?'':hint(feeDepClass);
+  const feeAccTarget=FT.acc[0];
+  const feeAccClass=!p.feesAccum?'':cls(feeAccNum,FT.acc);
+  const feeAccHint=!p.feesAccum?'':hint(feeAccClass);
   const tracksHtml=(p.tracks||[{name:'',pct:''}]).map((t,ti)=>`
     <div class="track-row">
       <input value="${esc(t.name)}" placeholder="שם המסלול (לדוגמא: פנסיה 2060)" data-i="${i}" data-ti="${ti}" data-f="name" oninput="trackUpdate(this)"/>
@@ -116,7 +129,7 @@ function mkPen(p,i){
     </div>
     <div class="pr2">
       <div class="pf">
-        <label>דמי ניהול מהפקדה${typeof hcTip==='function'?hcTip('c-fees','מה זה דמי ניהול מהפקדה'):''} <span style="color:var(--t3)">(יעד: עד ${feeDepTarget}%${isKeren?' — 0% לקרן השתלמות':''})</span></label>
+        <label>דמי ניהול מהפקדה${typeof hcTip==='function'?hcTip('c-fees','מה זה דמי ניהול מהפקדה'):''} <span style="color:var(--t3)">(יעד: עד ${feeDepTarget}%${isKeren?' — 0% לקרן השתלמות':fk==='gemel'?' — 0% לקופת גמל':''})</span></label>
         <input type="number" value="${p.feesDeposit||''}" placeholder="%" data-i="${i}" data-f="feesDeposit" data-no-fmt oninput="pu(this)"/>
         ${feeDepHint?`<span class="fee-hint ${feeDepClass}">${feeDepHint}</span>`:''}
       </div>
