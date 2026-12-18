@@ -82,6 +82,9 @@ function penAccLbl(){return 'דמי ניהול מצבירה / מחיסכון';}
 //  • pension accumulation "ניתן לשפר" up to 0.25%, so the state's default funds (1% / 0.22%) aren't "גבוה מדי".
 const PEN_FEE_TARGETS={keren:{dep:[0,1],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5,0.7]},pension:{dep:[1.5,2],acc:[0.1,0.25]}};
 function penFeeTargets(fk){return PEN_FEE_TARGETS[fk];}
+// BETA (Tom, 2026-12-18): a keren hishtalmut has no deposit fee — the field is replaced by a line saying so
+// (a value typed there before stays saved, just not shown)
+function penKerenNoDepOn(){return typeof isBeta==='function'&&isBeta();}
 function penFeeKind(p){
   const n=p.name||'';
   if(n.includes('השתלמות'))return 'keren';
@@ -132,11 +135,14 @@ function mkPen(p,i){
       <div class="pf"><label>בית השקעות</label><input value="${esc(p.house)}" placeholder="הפניקס / הראל..." data-i="${i}" data-f="house" oninput="pu(this)"/></div>
     </div>
     <div class="pr2">
-      <div class="pf">
+      ${isKeren&&penKerenNoDepOn()?`<div class="pf">
+        <label>דמי ניהול מהפקדה</label>
+        <div style="font-size:12.5px;color:var(--t2);line-height:1.6;padding:8px 2px">בקרן השתלמות אין דמי ניהול מהפקדה, יש רק דמי ניהול מצבירה.</div>
+      </div>`:`<div class="pf">
         <label>דמי ניהול מהפקדה${typeof hcTip==='function'?hcTip('c-fees','מה זה דמי ניהול מהפקדה'):''} <span style="color:var(--t3)">(יעד: עד ${feeDepTarget}%${isKeren?' — 0% לקרן השתלמות':fk==='gemel'?' — 0% לקופת גמל':''})</span></label>
         <input type="number" value="${p.feesDeposit||''}" placeholder="%" data-i="${i}" data-f="feesDeposit" data-no-fmt oninput="pu(this)"/>
         ${feeDepHint?`<span class="fee-hint ${feeDepClass}">${feeDepHint}</span>`:''}
-      </div>
+      </div>`}
       <div class="pf">
         <label>${penAccLbl()}${typeof hcTip==='function'?hcTip('c-fees','מה זה '+penAccLbl()):''} <span style="color:var(--t3)">(יעד: עד ${feeAccTarget}%)</span></label>
         <input type="number" value="${p.feesAccum||''}" placeholder="%" data-i="${i}" data-f="feesAccum" data-no-fmt oninput="pu(this)"/>
