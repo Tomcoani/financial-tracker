@@ -73,21 +73,19 @@ setInterval(()=>{
 },60*1000);
 // The accumulation fee is called "דמי ניהול מחיסכון" in some reports — say both (released to everyone, Tom, 2026-12-18, v=208)
 function penAccLbl(){return 'דמי ניהול מצבירה / מחיסכון';}
-// Fee targets per product: [מצוין up to, ניתן לשפר up to] in %. Keren and pension as before.
-// BETA (Tom, 2026-12-18): קופת גמל gets its own (it used to get the pension fund's 0.1% accumulation
-// target, which no provident fund meets). Legal cap 4% of deposits / 1.05% a year of the savings;
-// in practice many charge 0% of deposits, and 0.2%-0.7% of the savings — above ~0.5% is high.
-const PEN_FEE_TARGETS={keren:{dep:[0,0],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5,0.7]},pension:{dep:[1.5,2],acc:[0.1,0.2]}};
-// BETA (Tom, 2026-12-18): keren deposit fee gets the middle level too — 0% מצוין, up to 1% ניתן לשפר
-// (it was 0% or "גבוה מדי" straight away)
-function penFeeTargets(fk){
-  const t=PEN_FEE_TARGETS[fk];
-  return fk==='keren'&&typeof isBeta==='function'&&isBeta()?Object.assign({},t,{dep:[0,1]}):t;
-}
+// Fee targets per product: [מצוין up to, ניתן לשפר up to] in % — above that: גבוה מדי.
+// Tom, 2026-12-18 (released to everyone, v=211):
+//  • קופת גמל has its own (it used to get the pension fund's 0.1% accumulation target, which no provident
+//    fund meets). Legal cap 4% of deposits / 1.05% a year of the savings; in practice many charge 0% of
+//    deposits and 0.2%-0.7% of the savings — above ~0.5% is high.
+//  • keren deposit fee got the middle level (it was 0% or "גבוה מדי" straight away).
+//  • pension accumulation "ניתן לשפר" up to 0.25%, so the state's default funds (1% / 0.22%) aren't "גבוה מדי".
+const PEN_FEE_TARGETS={keren:{dep:[0,1],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5,0.7]},pension:{dep:[1.5,2],acc:[0.1,0.25]}};
+function penFeeTargets(fk){return PEN_FEE_TARGETS[fk];}
 function penFeeKind(p){
   const n=p.name||'';
   if(n.includes('השתלמות'))return 'keren';
-  if(n.includes('גמל')&&!n.includes('פנסי')&&typeof isBeta==='function'&&isBeta())return 'gemel';
+  if(n.includes('גמל')&&!n.includes('פנסי'))return 'gemel';
   return 'pension';
 }
 function penRank(p){
