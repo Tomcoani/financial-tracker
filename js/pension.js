@@ -150,7 +150,7 @@ function mkPen(p,i){
       </div>
     </div>
     <div class="pr2">
-      <div class="pf"><label>תאריך בדיקה אחרונה <span style="font-size:10px;color:var(--t3);font-weight:400">— מתי בדקת לאחרונה כמה כסף יש לך?</span></label><input type="date" value="${p.date||''}" data-i="${i}" data-f="date" oninput="pu(this)"/></div>
+      <div class="pf"><label>תאריך בדיקה אחרונה <span style="font-size:10px;color:var(--t3);font-weight:400">— מתי בדקת לאחרונה כמה כסף יש לך?</span></label><input type="date" value="${p.date||''}" data-i="${i}" data-f="date" oninput="pu(this)"${(i in _penAutoDate)?' style="outline:2px solid var(--amber)"':''}/><div class="pen-date-note">${penDateNote(i)}</div></div>
     </div>
     <div class="pen-section-title">באיזה מסלול הכסף שלך מושקע?</div>
     <div style="font-size:10px;color:var(--t3);margin-bottom:8px;display:grid;grid-template-columns:2fr 1fr 80px;gap:8px;text-align:right">
@@ -160,9 +160,38 @@ function mkPen(p,i){
     <button class="btnadd-sm" onclick="addTrack(${i})">+ הוסף מסלול</button>`;
   return d;
 }
+// ── Changing the amount moves the check date to today (Tom, 2026-12-22, released to everyone, v=213) ──
+// Clients updated the amount and forgot the date, so the new figure landed on the old month in the
+// net-worth table (overwriting that month) and the current month stayed empty. Now the first change of
+// the amount sets the date to today, with a line under the date that says so and offers to put the old
+// date back (for a figure taken from an old report). A date the client changed by hand on this page
+// load is never touched. Per page load only (not saved).
+let _penAutoDate={},_penDateTouched=new Set();
+function penToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function penDateNote(i){
+  if(!(i in _penAutoDate))return '';
+  const prev=penDateStr(_penAutoDate[i]);
+  return `<div style="font-size:11.5px;color:var(--t2);line-height:1.6;margin-top:5px">📅 התאריך עודכן להיום כי שינית את הסכום.${prev?` הסכום מדוח ישן? <a href="#" onclick="event.preventDefault();penDateUndo(${i})" style="color:var(--blue);text-decoration:underline">להחזיר ל־${prev}</a>`:''}</div>`;
+}
+function penDateUndo(i){
+  if(!(i in _penAutoDate))return;
+  D.pension[i].date=_penAutoDate[i];delete _penAutoDate[i];_penDateTouched.add(i);
+  renderPension();autoSyncLocations();touchSection('pension');markDirty();
+}
 function pu(el){
   const i=+el.dataset.i,f=el.dataset.f;
   D.pension[i][f]=el.value;
+  if(f==='date'){_penDateTouched.add(i);delete _penAutoDate[i];}
+  const card=el.closest('.pen-card');
+  if(f==='amount'&&!_penDateTouched.has(i)&&D.pension[i].date!==penToday()){
+    if(!(i in _penAutoDate))_penAutoDate[i]=D.pension[i].date||'';
+    D.pension[i].date=penToday();
+    const di=card&&card.querySelector('input[data-f="date"]');if(di)di.value=D.pension[i].date;
+  }
+  if(f==='amount'||f==='date'){
+    const di=card&&card.querySelector('input[data-f="date"]');if(di)di.style.outline=(i in _penAutoDate)?'2px solid var(--amber)':'';
+    const nt=card&&card.querySelector('.pen-date-note');if(nt)nt.innerHTML=penDateNote(i);
+  }
   _penTypedAt=Date.now();_penOpen.add(i); // a card being filled stays open when the page redraws
   const badge=el.closest('.pen-card').querySelector('.pbadge');
   if(badge)badge.textContent=(parseFloat(D.pension[i].amount)||0)?fmt(parseFloat(D.pension[i].amount)):'';
@@ -209,5 +238,8 @@ function delPen(i){
   // the held order refers to indices: drop the deleted card and shift the ones after it
   if(_penOrder)_penOrder=_penOrder.filter(x=>x!==i).map(x=>x>i?x-1:x);
   _penOpen=new Set([..._penOpen].filter(x=>x!==i).map(x=>x>i?x-1:x));
+  const shift=k=>+k>i?+k-1:+k;
+  _penAutoDate=Object.fromEntries(Object.entries(_penAutoDate).filter(([k])=>+k!==i).map(([k,v])=>[shift(k),v]));
+  _penDateTouched=new Set([..._penDateTouched].filter(x=>x!==i).map(shift));
   renderPension();markDirty();
 }
