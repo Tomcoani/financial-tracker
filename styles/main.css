@@ -842,8 +842,14 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   .btn-update-now{padding:6px 10px;font-size:11.5px;}
   /* net worth table: the row names stay in view while the periods scroll */
   .nwrow{overflow:visible;}
-  .nwrow>div:first-child{position:sticky;right:0;z-index:2;background:var(--s1);}
+  .nwrow>div:first-child{position:sticky;right:0;z-index:6;background:var(--s1);}
   .nwcell,.nwcell-wrap{min-width:72px;}
+  /* (v=216) the "₪ ILS" tag sat on top of the number: on a phone only its symbol shows, at the cell's left edge, with room kept for it */
+  select.nwcell-curr{width:8px!important;overflow:hidden;white-space:nowrap;top:50%;bottom:auto!important;left:3px!important;transform:translateY(-50%);font-size:10px!important;line-height:1;}
+  .nwcell-wrap>input.nwcell{padding-left:12px!important;}
+  /* the "?" (filled from the pension tab) also sat on the number: smaller, and room kept on its side */
+  .nw-src-q{min-width:11px;height:11px;font-size:8px;line-height:11px;}
+  .nwcell-wrap:has(.nw-src-q)>input.nwcell{padding-right:12px!important;}
   /* bigger touch targets */
   .bdel{min-width:36px;min-height:36px;}
   .btnadd-sm{padding:9px 14px;font-size:13px;}
