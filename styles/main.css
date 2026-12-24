@@ -850,9 +850,13 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   .update-alert.ok .al-sub{display:none;}
   .btn-update-now{padding:6px 10px;font-size:11.5px;}
   /* net worth table: the row names stay in view while the periods scroll */
-  .nwrow{overflow:visible;}
-  .nwrow>div:first-child{position:sticky;right:0;z-index:6;background:var(--s1);}
+  .nwrow{overflow:visible;min-width:max-content;}
+  /* (v=219) the name also hides the 3px gap on its left, so no sliver of a passing cell shows next to it */
+  /* full row height: the name box was only as tall as its text, so the cells passing behind it showed above and below */
+  .nwrow>div:first-child{position:sticky;right:0;z-index:6;background:var(--s1);align-self:stretch;display:flex;align-items:center;box-shadow:-4px 0 0 var(--s1),-9px 0 6px -4px rgba(0,0,0,.45);}
   .nwcell,.nwcell-wrap{min-width:72px;}
+  /* (v=219) the summary table at the top: the category names also stay in view while the periods scroll */
+  .nw-history-table th.th-label,.nw-history-table td.td-label{position:sticky;right:0;z-index:2;background:var(--bg);box-shadow:-8px 0 6px -6px rgba(0,0,0,.6);}
   /* (v=216) the "₪ ILS" tag sat on top of the number: on a phone only its symbol shows, at the cell's left edge, with room kept for it */
   select.nwcell-curr{width:8px!important;overflow:hidden;white-space:nowrap;top:50%;bottom:auto!important;left:3px!important;transform:translateY(-50%);font-size:10px!important;line-height:1;}
   .nwcell-wrap>input.nwcell{padding-left:12px!important;}

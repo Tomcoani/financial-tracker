@@ -242,10 +242,14 @@ function nwMobFold(){
 window.addEventListener('resize',()=>{if(typeof D==='object'&&D&&D.nwPeriods&&D.nwData)try{nwMobFold();}catch(e){}});
 // Build a grid-template-columns string respecting column collapse
 function nwGridCols(cnt){
-  const lbl=isMobileNW()?'104px':'160px',del='24px';
-  const cols=Array.from({length:cnt},(_,i)=>nwColHidden[i]?'22px':'minmax(0,1fr)').join(' ');
+  const mob=isMobileNW(),lbl=mob?'104px':'160px',del='24px';
+  // (v=219) phone: a fixed width per period. With 1fr every row (header / rows / total / Δ) worked out its own
+  // widths, so the columns did not line up and the rows were narrower than what scrolls: the sticky names slid away.
+  const cols=Array.from({length:cnt},(_,i)=>nwColHidden[i]?'22px':(mob?'88px':'minmax(0,1fr)')).join(' ');
   return `${lbl} ${cols} ${del}`;
 }
+let _nwWasMob=isMobileNW();
+window.addEventListener('resize',()=>{const m=isMobileNW();if(m!==_nwWasMob&&typeof renderNW==='function'&&typeof D==='object'&&D&&D.nwData)try{renderNW();}catch(e){}_nwWasMob=m;});
 // Show the source of an auto-filled value on click (works on mobile, unlike title).
 function nwSrcInfo(ev,src){
   if(ev)ev.stopPropagation();
@@ -394,7 +398,8 @@ function renderNWSummary(){
   const totals=D.nwPeriods.slice(0,cnt).map((_,c)=>{
     const a=sumSec('assets',c),iv=sumSec('investments',c);
     const sv=sumSec('savings',c),d=sumSec('debts',c);
-    return {a,iv,sv,d,nw:a+iv+sv-d};
+    // (v=219) empty: nothing entered in this period yet (a future one) — shows "—", not ₪0 and a fake drop
+    return {a,iv,sv,d,nw:a+iv+sv-d,empty:!(a||iv||sv||d)};
   });
   // KPI summary tiles removed from NW tab — calculation lives on Dashboard only.
 
@@ -411,7 +416,7 @@ function renderNWSummary(){
     const nwDeltas=activePeriods.map(({i},ai)=>{
       if(ai===0)return null;
       const prevAi=ai-1;
-      if(totals[activePeriods[prevAi].i].nw===0)return null;
+      if(totals[activePeriods[prevAi].i].nw===0||totals[i].empty||totals[activePeriods[prevAi].i].empty)return null;
       return totals[i].nw - totals[activePeriods[prevAi].i].nw;
     });
     let tableHtml=`<div class="nw-history-wrap"><table class="nw-history-table"><thead><tr>
@@ -430,7 +435,7 @@ function renderNWSummary(){
     });
     // NW totals row
     tableHtml+=`<tr class="nw-row-total"><td class="td-label">שווי נטו</td>
-      ${activePeriods.map(({i})=>`<td>${fmt(totals[i].nw)}</td>`).join('')}
+      ${activePeriods.map(({i})=>totals[i].empty?'<td style="color:var(--t3)">—</td>':`<td>${fmt(totals[i].nw)}</td>`).join('')}
     </tr>`;
     // Delta row
     tableHtml+=`<tr class="delta-row"><td class="td-label">Δ שינוי</td>
