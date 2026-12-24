@@ -823,6 +823,15 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   [id^=brow-]>button{padding:0!important;}
   [id^=brow-] .bdel{min-width:28px;}
   .bcol-sum{white-space:nowrap;}
+  /* (v=217) home charts: shorter, and the legend is an HTML list under the donut (dashboard.js buildDonut) */
+  #p-dash .chwrap{height:170px;}
+  /* a chart's canvas stretched its grid column past the screen (cards 100px wider than the phone, legend cut) */
+  .g2>*,.g3>*,.g4>*{min-width:0;}
+  .donut-legend{margin-top:10px;display:flex;flex-direction:column;gap:5px;}
+  .dl-row{display:flex;align-items:center;gap:7px;font-size:12px;}
+  .dl-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0;}
+  .dl-name{flex:1;min-width:0;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .dl-val{color:var(--white);font-weight:700;white-space:nowrap;direction:ltr;unicode-bidi:isolate;}
   /* (v=215) home: the display-currency row only while a foreign currency is on (also in settings) */
   #dash-cur-row:not(.cur-foreign){display:none!important;}
   /* (v=215) "add to home screen" with a see-through status bar: keep the top bar under the clock / battery */

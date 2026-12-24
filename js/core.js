@@ -424,6 +424,25 @@ let _firstDirtyAt=0;
 // saved 20s later (something's wrong), and a save shows a small "✓ נשמר" in the top bar instead of the toast.
 let _saveWatch=null,_saveIndT=null;
 function _isMob(){return !!(window.matchMedia&&matchMedia('(max-width:640px)').matches);}
+// ── Phone typing (Tom, 2026-12-24, v=217, released to everyone) ──
+// Amount fields open the number pad (not the full keyboard), and the keyboard's Enter key says "הבא" and
+// jumps to the next amount field on the same page. Amount field = type=number (also while attachNumFormat
+// shows it as text) or a net-worth cell. A field with its own Enter handling (onkeydown) is left alone.
+function _isMoneyInput(el){return !!(el&&el.tagName==='INPUT'&&!el.readOnly&&!el.disabled&&(el.type==='number'||el._numFormatAttached||el.classList.contains('nwcell')));}
+function _prepMoney(el){if(!el.hasAttribute('inputmode'))el.setAttribute('inputmode','decimal');if(!el.hasAttribute('enterkeyhint')&&!el.hasAttribute('onkeydown'))el.setAttribute('enterkeyhint','next');}
+function _moneyBox(el){return el.closest('.panel')||el.closest('[class*=modal],[id*=modal]')||document.body;}
+// set before the keyboard opens (a tap) and for the rest of the page once one is focused (so "הבא" lands on a ready field)
+document.addEventListener('pointerdown',e=>{if(_isMoneyInput(e.target))_prepMoney(e.target);},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!_isMoneyInput(t))return;_prepMoney(t);
+  _moneyBox(t).querySelectorAll('input').forEach(i=>{if(_isMoneyInput(i))_prepMoney(i);});},true);
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!_isMob())return;
+  const t=e.target;if(!_isMoneyInput(t)||t.hasAttribute('onkeydown'))return;
+  const all=[..._moneyBox(t).querySelectorAll('input')].filter(i=>_isMoneyInput(i)&&i.offsetParent);
+  const n=all[all.indexOf(t)+1];
+  e.preventDefault();
+  if(n)n.focus();else t.blur();
+});
 function flashSaveInd(){
   const s=document.getElementById('save-ind');if(!s)return;
   s.classList.add('show');clearTimeout(_saveIndT);_saveIndT=setTimeout(()=>s.classList.remove('show'),1800);

@@ -653,6 +653,39 @@ if('serviceWorker' in navigator){
   });
 }
 
+// ══ INSTALL AS AN APP (BETA — Tom, 2026-12-24, v=217) ══
+// On a phone, in the browser (not already opened from the home screen): a card at the top of the home page.
+// Android with the browser's install offer → one "📲 התקנה" button; iPhone (Apple allows no button) → how to do it
+// from the share menu; other phones → from the ⋮ menu. × hides it for good on that phone.
+let _instEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_instEvt=e;try{renderInstallBanner();}catch(x){}});
+window.addEventListener('appinstalled',()=>{try{localStorage.setItem('inst_done','1');renderInstallBanner();}catch(x){}});
+function _isIOS(){const u=navigator.userAgent;return /iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function _isStandalone(){return !!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);}
+function _instLS(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function renderInstallBanner(){
+  let b=document.getElementById('inst-banner');
+  const show=typeof isBeta==='function'&&isBeta()&&typeof _isMob==='function'&&_isMob()&&!_isStandalone()&&!_instLS('inst_dismiss')&&!_instLS('inst_done');
+  if(!show){if(b)b.remove();return;}
+  const p=document.getElementById('p-dash');if(!p)return;
+  if(!b){b=document.createElement('div');b.id='inst-banner';p.insertBefore(b,p.firstChild);}
+  const shareIco='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  let how;
+  if(_instEvt)how=`<button onclick="installApp()" style="margin-top:9px;background:var(--teal);color:#06121a;border:none;border-radius:10px;padding:8px 16px;font-family:var(--font);font-size:13.5px;font-weight:800;cursor:pointer">📲 התקנה</button>`;
+  else if(_isIOS())how=`<div style="font-size:12.5px;color:var(--t2);margin-top:6px;line-height:1.7">בספארי: לחצו על ${shareIco} <b>שיתוף</b> (אם לא רואים אותו, הוא בתוך <b>⋯</b>), ואז <b>"הוספה למסך הבית"</b>.</div>`;
+  else how=`<div style="font-size:12.5px;color:var(--t2);margin-top:6px;line-height:1.7">בתפריט <b>⋮</b> של הדפדפן: <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>.</div>`;
+  b.innerHTML=`<div style="position:relative;background:linear-gradient(135deg,rgba(66,235,214,.13),rgba(66,235,214,.03));border:1.5px solid var(--teal-border);border-radius:14px;padding:13px 15px 13px 38px;margin-bottom:14px">
+    <button onclick="dismissInstall()" aria-label="סגירה" style="position:absolute;top:6px;left:6px;width:30px;height:30px;background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer">×</button>
+    <div style="font-size:14.5px;font-weight:800;color:var(--teal)">📲 המערכת כאפליקציה בטלפון</div>
+    <div style="font-size:12.5px;color:var(--t2);margin-top:3px">אייקון במסך הבית, נפתח במסך מלא, בלי לחפש את הקישור.</div>${how}</div>`;
+}
+async function installApp(){
+  if(!_instEvt)return;const e=_instEvt;_instEvt=null;
+  try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted')localStorage.setItem('inst_done','1');}catch(x){}
+  renderInstallBanner();
+}
+function dismissInstall(){try{localStorage.setItem('inst_dismiss','1');}catch(e){}renderInstallBanner();}
+
 // ══ MOBILE BOTTOM NAV ══
 function syncMobileNav(tabId){
   document.querySelectorAll('.mbn-btn').forEach(b=>b.classList.remove('on'));

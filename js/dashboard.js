@@ -27,6 +27,7 @@ async function submitFeedback(){
 }
 function renderDash(){
   collectAll();
+  if(typeof renderInstallBanner==='function')try{renderInstallBanner();}catch(e){}
   const dcSel=document.getElementById('dash-currency');
   if(dcSel)dcSel.innerHTML=buildCurrOptions(dispCur());
   const scSel=document.getElementById('set-currency'); // the same choice in settings (phone, v=215)
@@ -221,12 +222,21 @@ function renderDash(){
       : ['אין נתונים'];
     const data=items.length?items.map(i=>i.val):[1];
     const bg=items.length?colorSet:['#1e2d45'];
+    // Phone (Tom, 2026-12-24, v=217): the chart's own legend got cut at the side — an HTML list under it instead
+    const wrap=ctx.parentElement;let lg=wrap.nextElementSibling;
+    if(lg&&!lg.classList.contains('donut-legend'))lg=null;
+    if(isMobile){
+      if(!lg){lg=document.createElement('div');lg.className='donut-legend';wrap.after(lg);}
+      lg.innerHTML=items.length?items.map((i,k)=>{const pct=total>0?Math.round(i.val/total*100):0;
+        return `<div class="dl-row"><span class="dl-dot" style="background:${bg[k%bg.length]}"></span><span class="dl-name">${esc(i.name)}</span><span class="dl-val">${fmt(i.val)} · ${pct}%</span></div>`;}).join(''):'';
+    }else if(lg)lg.remove();
     return new Chart(ctx.getContext('2d'),{
       type:'doughnut',
       data:{labels,datasets:[{data,backgroundColor:bg,borderWidth:2,borderColor:'#080c14',hoverOffset:8}]},
       options:{
         plugins:{
           legend:{
+            display:!isMobile,
             position:isMobile?'bottom':'right',
             rtl:true,
             labels:{
@@ -250,11 +260,9 @@ function renderDash(){
   const ILLIQ_COLS=['#a855f7','#f472b6','#818cf8','#e879f9','#c4b5fd','#7c3aed'];
   chAlloc=buildDonut('ch-alloc', liquidItems, LIQUID_COLS);
   chAlloc2=buildDonut('ch-alloc2', illiquidItems, ILLIQ_COLS);
-  // Adjust chart height on mobile for bottom legend
-  if(isMobile){
-    const wh=document.querySelectorAll('.chwrap');
-    wh.forEach(w=>w.style.height='320px');
-  }
+  // (v=217) the phone legend is an HTML list under the chart now, so no extra 320px height (it hit every chart on the
+  // page, the portfolio one too); clear it from charts that got it earlier in this visit
+  document.querySelectorAll('.chwrap').forEach(w=>{if(w.style.height==='320px')w.style.height='';});
 
   // NW line — only show past/present periods with actual data
   let labels, nwVals;
