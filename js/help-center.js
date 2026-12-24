@@ -369,7 +369,8 @@ function _hcStyle(){
 .hc-tip{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin:0 5px;border-radius:50%;border:1px solid var(--teal-border);background:rgba(66,235,214,.08);color:var(--teal);font-family:var(--font);font-size:11px;font-weight:900;line-height:1;cursor:pointer;vertical-align:middle;padding:0}
 .hc-tip:hover{background:rgba(66,235,214,.2)}
 #hc-panel .hc-empty{font-size:13.5px;color:var(--t2);line-height:1.8;text-align:center;padding:16px 4px}
-@media(max-width:640px){#hc-btn{bottom:84px;left:12px;padding:8px 13px 8px 10px;font-size:13px}#hc-panel{border-right:none;right:0;width:auto}}
+@media(max-width:640px){#hc-btn{bottom:84px;left:12px;padding:8px 13px 8px 10px;font-size:13px}#hc-panel{border-right:none;right:0;width:auto}
+  body:not(.lsn-only) #hc-btn{top:9px;bottom:auto;height:34px;padding:0 12px 0 7px;box-shadow:none}}
 body.lsn-only #hc-btn{bottom:22px}`;
   document.head.appendChild(s);
 }

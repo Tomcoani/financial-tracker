@@ -770,3 +770,54 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
 .mt-task-btns{flex-shrink:0;display:flex;flex-direction:column;gap:5px;align-items:stretch;}
 @media(max-width:520px){.mt-task{flex-wrap:wrap;}.mt-task-text{flex:1 1 calc(100% - 44px)!important;}
   .mt-task-btns{flex-direction:row;flex-wrap:wrap;width:100%;padding-right:40px;}}
+
+/* ══ PHONE CLEANUP (Tom, 2026-12-24, v=214, released to everyone) ══ */
+/* the toast was "hidden" by sliding 70px down — on a phone it is lifted 70px above the bottom nav,
+   so it stayed on screen over the nav for good. Now it fades out for real. */
+.toast{opacity:0;visibility:hidden;transition:transform .3s,opacity .25s,visibility .25s;}
+.toast.show{opacity:1;visibility:visible;}
+.save-ind,.mob-only{display:none;}
+@media(max-width:640px){
+  .mob-only{display:block;}
+  .content{overflow-x:hidden;}
+  /* top bar: PDF + logout live in "עוד", reset in settings; the help button sits here instead of over the content */
+  .topbar .btn-pdf,.topbar .btnout{display:none;}
+  .topbar>div{padding-left:96px;}
+  .save-ind{display:inline-block;font-size:12px;font-weight:700;color:var(--teal);opacity:0;transition:opacity .3s;white-space:nowrap;}
+  .save-ind.show{opacity:1;}
+  /* iPhone zooms in on any field under 16px and doesn't zoom back */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important;}
+  select.nwcell-curr{font-size:10px!important;} /* the tiny currency tag inside a net-worth cell */
+  /* goals: the cards were wider than the screen (1fr = at least the content's width) */
+  .goal-grid{grid-template-columns:minmax(0,1fr);}
+  .goal-card{min-width:0;}
+  .gs-top{flex-wrap:wrap;row-gap:8px;}
+  .gs-name{flex:1 1 100%;}
+  .gs-right{margin-inline-start:auto;}
+  /* less scrolling */
+  #pen-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;}
+  #pen-summary .stat{padding:10px 8px;}
+  #pen-summary .stat label{font-size:10.5px;margin-bottom:4px;letter-spacing:0;}
+  #pen-summary .stat .val{font-size:15px!important;letter-spacing:-.5px;}
+  #dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;}
+  #dash-stats .stat{padding:12px 10px;}
+  #dash-stats .stat .val{font-size:17px!important;}
+  .update-alert{flex-direction:row!important;flex-wrap:nowrap;align-items:center!important;padding:10px 12px;gap:8px!important;margin-bottom:8px;font-size:13px;}
+  .update-alert .al-left{width:auto!important;flex:1;min-width:0;gap:8px;}
+  .update-alert .al-count{font-size:15px!important;min-width:30px;}
+  .update-alert.ok .al-sub{display:none;}
+  .btn-update-now{padding:6px 10px;font-size:11.5px;}
+  /* net worth table: the row names stay in view while the periods scroll */
+  .nwrow{overflow:visible;}
+  .nwrow>div:first-child{position:sticky;right:0;z-index:2;background:var(--s1);}
+  .nwcell,.nwcell-wrap{min-width:84px;}
+  /* bigger touch targets */
+  .bdel{min-width:36px;min-height:36px;}
+  .btnadd-sm{padding:9px 14px;font-size:13px;}
+  .col-toggle{min-width:26px;min-height:26px;}
+  .htag{padding:5px 10px;}
+}
+/* body has zoom:var(--ui-zoom) (1.08), so a 100vh #app came out 8% taller than the screen: the whole page
+   scrolled a bit on top of the content's own scroll and the top bar slid away. Size it to the real screen. */
+#app{height:calc(100vh / var(--ui-zoom,1));}
+@supports (height:100dvh){#app{height:calc(100dvh / var(--ui-zoom,1));}}

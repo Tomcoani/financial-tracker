@@ -419,12 +419,23 @@ function fbErr(c){
 
 // ══ DIRTY / SAVE ══
 let _firstDirtyAt=0;
+// ── Phone: no save bar / "נשמר" pop-up on every autosave (Tom, 2026-12-24, v=214, released to everyone) ──
+// They covered the fields while typing. On a phone the save bar shows only if the changes are still not
+// saved 20s later (something's wrong), and a save shows a small "✓ נשמר" in the top bar instead of the toast.
+let _saveWatch=null,_saveIndT=null;
+function _isMob(){return !!(window.matchMedia&&matchMedia('(max-width:640px)').matches);}
+function flashSaveInd(){
+  const s=document.getElementById('save-ind');if(!s)return;
+  s.classList.add('show');clearTimeout(_saveIndT);_saveIndT=setTimeout(()=>s.classList.remove('show'),1800);
+}
 function markDirty(){
   dirty=true;
   // Note: goals "last updated" is stamped only by actual goals-page edits (gu /
   // addGoal / setH / toggleDone), NOT by every change. Overall activity is
   // tracked separately via D.lastSaved.
-  document.getElementById('save-bar').style.display='flex';
+  clearTimeout(_saveWatch);
+  if(_isMob())_saveWatch=setTimeout(()=>{if(dirty)document.getElementById('save-bar').style.display='flex';},20000);
+  else document.getElementById('save-bar').style.display='flex';
   document.getElementById('save-status').textContent='';
   if(!_firstDirtyAt)_firstDirtyAt=Date.now();
   // Save 3s after the last keystroke, but never hold unsaved changes longer
@@ -445,9 +456,10 @@ async function manualSave(silent){
     await saveDataFS(CU,D);
     dirty=false;_firstDirtyAt=0;
     if(typeof mcSyncSummary==='function')mcSyncSummary(); // reminder due dates (writes only when they change)
+    clearTimeout(_saveWatch);
     document.getElementById('save-bar').style.display='none';
     updateLastUpdatedBars();
-    if(!silent)showToast('נשמר בענן ☁️');
+    if(!silent){if(_isMob())flashSaveInd();else showToast('נשמר בענן ☁️');}
   }finally{_saving=false;}
 }
 // Save right away without waiting for the debounce (tab switch / leaving the app)
