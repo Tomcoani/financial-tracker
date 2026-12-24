@@ -653,7 +653,7 @@ if('serviceWorker' in navigator){
   });
 }
 
-// ══ INSTALL AS AN APP (BETA — Tom, 2026-12-24, v=217) ══
+// ══ INSTALL AS AN APP (Tom, 2026-12-24, beta v=217, released to everyone v=218) ══
 // On a phone, in the browser (not already opened from the home screen): a card at the top of the home page.
 // Android with the browser's install offer → one "📲 התקנה" button; iPhone (Apple allows no button) → how to do it
 // from the share menu; other phones → from the ⋮ menu. × hides it for good on that phone.
@@ -665,7 +665,7 @@ function _isStandalone(){return !!((window.matchMedia&&matchMedia('(display-mode
 function _instLS(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function renderInstallBanner(){
   let b=document.getElementById('inst-banner');
-  const show=typeof isBeta==='function'&&isBeta()&&typeof _isMob==='function'&&_isMob()&&!_isStandalone()&&!_instLS('inst_dismiss')&&!_instLS('inst_done');
+  const show=typeof _isMob==='function'&&_isMob()&&!_isStandalone()&&!_instLS('inst_dismiss')&&!_instLS('inst_done');
   if(!show){if(b)b.remove();return;}
   const p=document.getElementById('p-dash');if(!p)return;
   if(!b){b=document.createElement('div');b.id='inst-banner';p.insertBefore(b,p.firstChild);}
