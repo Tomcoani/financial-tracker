@@ -245,7 +245,9 @@ function nwGridCols(cnt){
   const mob=isMobileNW(),lbl=mob?'104px':'160px',del='24px';
   // (v=219) phone: a fixed width per period. With 1fr every row (header / rows / total / Δ) worked out its own
   // widths, so the columns did not line up and the rows were narrower than what scrolls: the sticky names slid away.
-  const cols=Array.from({length:cnt},(_,i)=>nwColHidden[i]?'22px':(mob?'88px':'minmax(0,1fr)')).join(' ');
+  // (v=220) phone: a hidden period takes no room at all (the "▶" strips in every row were clutter); the
+  // "הצג את כל התקופות" button above the tables brings them back
+  const cols=Array.from({length:cnt},(_,i)=>nwColHidden[i]?(mob?'0px':'22px'):(mob?'82px':'minmax(0,1fr)')).join(' ');
   return `${lbl} ${cols} ${del}`;
 }
 let _nwWasMob=isMobileNW();

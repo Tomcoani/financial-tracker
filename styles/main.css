@@ -776,7 +776,7 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
    so it stayed on screen over the nav for good. Now it fades out for real. */
 .toast{opacity:0;visibility:hidden;transition:transform .3s,opacity .25s,visibility .25s;}
 .toast.show{opacity:1;visibility:visible;}
-.save-ind,.mob-only,.mob-only-flex{display:none;}
+.save-ind,.mob-only,.mob-only-flex,.bud-intro-tog{display:none;}
 @media(max-width:640px){
   .mob-only{display:block;}
   .content{overflow-x:hidden;}
@@ -823,6 +823,10 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   [id^=brow-]>button{padding:0!important;}
   [id^=brow-] .bdel{min-width:28px;}
   .bcol-sum{white-space:nowrap;}
+  /* (v=220) budget: the "how it works" text folds to one line (index.html .bud-intro) */
+  .bud-intro-tog{display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;padding:2px 0;color:var(--teal);font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;}
+  .bud-intro:not(.open) .bud-intro-txt{display:none;}
+  .bud-intro.open .bud-intro-chev{display:inline-block;transform:rotate(180deg);}
   /* (v=217) home charts: shorter, and the legend is an HTML list under the donut (dashboard.js buildDonut) */
   #p-dash .chwrap{height:170px;}
   /* a chart's canvas stretched its grid column past the screen (cards 100px wider than the phone, legend cut) */
@@ -855,6 +859,7 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   /* full row height: the name box was only as tall as its text, so the cells passing behind it showed above and below */
   .nwrow>div:first-child{position:sticky;right:0;z-index:6;background:var(--s1);align-self:stretch;display:flex;align-items:center;box-shadow:-4px 0 0 var(--s1),-9px 0 6px -4px rgba(0,0,0,.45);}
   .nwcell,.nwcell-wrap{min-width:72px;}
+  .nwrow>.nw-col-hidden-ph{visibility:hidden;min-width:0;width:0;padding:0;border:0;overflow:hidden;}
   /* (v=219) the summary table at the top: the category names also stay in view while the periods scroll */
   .nw-history-table th.th-label,.nw-history-table td.td-label{position:sticky;right:0;z-index:2;background:var(--bg);box-shadow:-8px 0 6px -6px rgba(0,0,0,.6);}
   /* (v=216) the "₪ ILS" tag sat on top of the number: on a phone only its symbol shows, at the cell's left edge, with room kept for it */

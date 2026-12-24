@@ -42,8 +42,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=219">
-<link rel="stylesheet" href="styles/lessons.css?v=219">
+<link rel="stylesheet" href="styles/main.css?v=220">
+<link rel="stylesheet" href="styles/lessons.css?v=220">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -203,10 +203,14 @@
           <button onclick="budgetPickConfirm()" class="btnsave" style="padding:6px 16px;font-size:12px">אישור ✓</button>
           <button onclick="budgetPickCancel()" style="background:transparent;border:1px solid var(--border);color:var(--t3);border-radius:8px;padding:6px 12px;font-family:var(--font);font-size:12px;cursor:pointer">ביטול</button>
         </div>
-        <div style="font-size:12.5px;color:var(--t2);line-height:1.8">
+        <!-- (v=220) on a phone the explanation folds to one line, so the month itself is what you see first -->
+        <div class="bud-intro" style="font-size:12.5px;color:var(--t2);line-height:1.8">
+          <button type="button" class="bud-intro-tog" onclick="this.parentElement.classList.toggle('open')">💡 איך זה עובד? <span class="bud-intro-chev">▾</span></button>
+          <div class="bud-intro-txt">
           כאן רושמים פעם בחודש את ההכנסות וההוצאות — כדי לראות לאן הכסף הולך ו<strong>כמה באמת נשאר בסוף החודש</strong>.
           ההוצאות מחולקות לשניים: <strong style="color:var(--green)">צרכים</strong> (מה שחייבים) ו<strong style="color:var(--amber)">כיף</strong> (מה שנעים שיש).
           כל חודש נשמר בנפרד, כך שאפשר לחזור אחורה ולראות את ההתקדמות.
+          </div>
         </div>
         <!-- Admin-only for now (shown in core.js after login) -->
         <button id="budget-import-btn" onclick="openStatementImport()" style="display:none;align-items:center;gap:6px;margin-top:10px;margin-inline-end:6px;background:var(--teal);border:1px solid var(--teal);color:#080c14;border-radius:9px;padding:7px 14px;font-family:var(--font);font-size:12.5px;font-weight:800;cursor:pointer">
@@ -771,8 +775,9 @@
     <button class="mbn-btn" id="mbn-pension" onclick="goTo('pension',document.getElementById('nav-pension'));syncMobileNav('pension')">
       <i data-lucide="landmark"></i><span>פנסיה</span>
     </button>
-    <button class="mbn-btn" id="mbn-portfolio" onclick="goTo('portfolio',document.getElementById('nav-portfolio'));syncMobileNav('portfolio')">
-      <i data-lucide="briefcase"></i><span>תיק השקעות</span>
+    <!-- (v=220) the monthly budget is the habit we want: it sits here, the portfolio moved to "עוד" -->
+    <button class="mbn-btn" id="mbn-budget" onclick="goTo('budget',document.getElementById('nav-budget'));syncMobileNav('budget')">
+      <i data-lucide="wallet"></i><span>תקציב</span>
     </button>
     <button class="mbn-btn" id="mbn-more" onclick="toggleMobileMore()">
       <i data-lucide="more-horizontal"></i><span>עוד</span>
@@ -781,7 +786,7 @@
 
   <!-- MOBILE MORE MENU -->
   <div class="mobile-more-menu" id="mobile-more-menu" style="display:none">
-    <button onclick="goTo('budget',document.getElementById('nav-budget'));syncMobileNav('budget');closeMobileMore()"><i data-lucide="wallet"></i> התנהלות חודשית</button>
+    <button onclick="goTo('portfolio',document.getElementById('nav-portfolio'));syncMobileNav('portfolio');closeMobileMore()"><i data-lucide="briefcase"></i> תיק השקעות</button>
     <button onclick="goTo('nw',document.getElementById('nav-nw'));syncMobileNav('nw');closeMobileMore()"><i data-lucide="trending-up"></i> שווי נטו</button>
     <button style="display:none" onclick="goTo('history',document.getElementById('nav-history'));syncMobileNav('history');closeMobileMore()"><i data-lucide="clock"></i> היסטוריה</button>
     <button id="mm-links" style="display:none" onclick="goTo('links',document.getElementById('nav-links'));syncMobileNav('links');closeMobileMore()"><i data-lucide="link"></i> כלים</button>
@@ -953,26 +958,26 @@
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
      Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=219"></script>
-<script defer src="js/cashflow-goals.js?v=219"></script>
-<script defer src="js/pension.js?v=219"></script>
-<script defer src="js/networth.js?v=219"></script>
-<script defer src="js/portfolio.js?v=219"></script>
-<script defer src="js/dashboard.js?v=219"></script>
-<script defer src="js/settings.js?v=219"></script>
-<script defer src="js/admin.js?v=219"></script>
-<script defer src="js/misc.js?v=219"></script>
-<script defer src="js/budget.js?v=219"></script>
-<script defer src="js/budget-detail.js?v=219"></script>
-<script defer src="js/budget-accounts.js?v=219"></script>
-<script defer src="js/budget-period.js?v=219"></script>
-<script defer src="js/month-close.js?v=219"></script>
-<script defer src="js/half-year.js?v=219"></script>
-<script defer src="js/today.js?v=219"></script>
-<script defer src="js/card-month.js?v=219"></script>
-<script defer src="js/help-center.js?v=219"></script>
-<script defer src="js/statement-import.js?v=219"></script>
-<script defer src="js/lessons.js?v=219"></script>
-<script defer src="js/course-tools.js?v=219"></script>
+<script defer src="js/core.js?v=220"></script>
+<script defer src="js/cashflow-goals.js?v=220"></script>
+<script defer src="js/pension.js?v=220"></script>
+<script defer src="js/networth.js?v=220"></script>
+<script defer src="js/portfolio.js?v=220"></script>
+<script defer src="js/dashboard.js?v=220"></script>
+<script defer src="js/settings.js?v=220"></script>
+<script defer src="js/admin.js?v=220"></script>
+<script defer src="js/misc.js?v=220"></script>
+<script defer src="js/budget.js?v=220"></script>
+<script defer src="js/budget-detail.js?v=220"></script>
+<script defer src="js/budget-accounts.js?v=220"></script>
+<script defer src="js/budget-period.js?v=220"></script>
+<script defer src="js/month-close.js?v=220"></script>
+<script defer src="js/half-year.js?v=220"></script>
+<script defer src="js/today.js?v=220"></script>
+<script defer src="js/card-month.js?v=220"></script>
+<script defer src="js/help-center.js?v=220"></script>
+<script defer src="js/statement-import.js?v=220"></script>
+<script defer src="js/lessons.js?v=220"></script>
+<script defer src="js/course-tools.js?v=220"></script>
 </body>
 </html>
