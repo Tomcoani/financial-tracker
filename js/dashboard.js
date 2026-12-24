@@ -29,9 +29,12 @@ function renderDash(){
   collectAll();
   const dcSel=document.getElementById('dash-currency');
   if(dcSel)dcSel.innerHTML=buildCurrOptions(dispCur());
+  const scSel=document.getElementById('set-currency'); // the same choice in settings (phone, v=215)
+  if(scSel)scSel.innerHTML=buildCurrOptions(dispCur());
   const rateBtn=document.getElementById('dash-rate-btn');
   const liveBtn=document.getElementById('dash-rate-live-btn');
   const c=dispCur(),foreign=c!=='ILS';
+  const curRow=document.getElementById('dash-cur-row');if(curRow)curRow.classList.toggle('cur-foreign',foreign);
   if(rateBtn){
     if(foreign&&D.exchangeRates&&D.exchangeRates[c]){
       rateBtn.style.display='inline-block';

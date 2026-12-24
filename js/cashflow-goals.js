@@ -11,7 +11,8 @@ function toggleCfCollapse(){
   try{localStorage.setItem('cf_collapsed',collapsed?'0':'1');}catch(e){}
 }
 function applyCfCollapse(){
-  let c=false;try{c=localStorage.getItem('cf_collapsed')==='1';}catch(e){}
+  // No choice saved yet: closed on a phone (it filled the whole first screen; Tom, 2026-12-24, v=215)
+  let c=false;try{const v=localStorage.getItem('cf_collapsed');c=v===null?(typeof _isMob==='function'&&_isMob()):v==='1';}catch(e){}
   const body=document.getElementById('cf-section-body');
   const arrow=document.getElementById('cf-collapse-arrow');
   if(body)body.style.display=c?'none':'';
@@ -464,7 +465,7 @@ function mkGoal(g,i){
       <div class="gs-row"><span class="gs-amt">${amtText}</span><span class="gs-pct${isDone?' done':''}">${pct}%</span></div>
     </div>
     <div class="goal-body" id="goal-body-${i}" style="display:${expanded?'':'none'}">
-      <div class="goal-toolbar"><button onclick="delGoal(${i})" style="background:transparent;border:1px solid var(--border);color:var(--t3);border-radius:8px;padding:4px 12px;font-family:var(--font);font-size:11.5px;font-weight:700;cursor:pointer" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(239,68,68,.4)'" onmouseout="this.style.color='var(--t3)';this.style.borderColor='var(--border)'">🗑 מחק מטרה</button></div>
+      <div class="goal-toolbar"><span class="mob-only-flex" style="gap:8px;align-items:center">${hzSel}${doneBtn}</span><button onclick="delGoal(${i})" style="background:transparent;border:1px solid var(--border);color:var(--t3);border-radius:8px;padding:4px 12px;font-family:var(--font);font-size:11.5px;font-weight:700;cursor:pointer" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(239,68,68,.4)'" onmouseout="this.style.color='var(--t3)';this.style.borderColor='var(--border)'">🗑 מחק מטרה</button></div>
       ${bodyContent}
       <div class="plbl">${pct}% הושג${nd>0?' · נשאר '+fmtCur(nd-sv,g.neededCurrency||'ILS'):''}${isDone?' 🎉':''}</div>
     </div>`;

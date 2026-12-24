@@ -776,7 +776,7 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
    so it stayed on screen over the nav for good. Now it fades out for real. */
 .toast{opacity:0;visibility:hidden;transition:transform .3s,opacity .25s,visibility .25s;}
 .toast.show{opacity:1;visibility:visible;}
-.save-ind,.mob-only{display:none;}
+.save-ind,.mob-only,.mob-only-flex{display:none;}
 @media(max-width:640px){
   .mob-only{display:block;}
   .content{overflow-x:hidden;}
@@ -785,15 +785,48 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   .topbar>div{padding-left:96px;}
   .save-ind{display:inline-block;font-size:12px;font-weight:700;color:var(--teal);opacity:0;transition:opacity .3s;white-space:nowrap;}
   .save-ind.show{opacity:1;}
-  /* iPhone zooms in on any field under 16px and doesn't zoom back */
-  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important;}
-  select.nwcell-curr{font-size:10px!important;} /* the tiny currency tag inside a net-worth cell */
+  /* (v=215) the iPhone zoom-on-tap is stopped in index.html (maximum-scale=1 on iOS only), so fields keep their own size */
   /* goals: the cards were wider than the screen (1fr = at least the content's width) */
   .goal-grid{grid-template-columns:minmax(0,1fr);}
-  .goal-card{min-width:0;}
-  .gs-top{flex-wrap:wrap;row-gap:8px;}
-  .gs-name{flex:1 1 100%;}
-  .gs-right{margin-inline-start:auto;}
+  .goal-card{min-width:0;padding:12px 13px;}
+  /* (v=215) a folded goal = name, %, bar, amounts; the range + "הושלם" are in the open part */
+  .gs-right .htag{display:none;}
+  .mob-only-flex{display:inline-flex!important;}
+  .gs-top{margin-bottom:8px;}
+  /* (v=215) portfolio: each holding is a small card — name · value · × / category · now % · target % */
+  .port-head{display:none!important;}
+  .port-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px!important;
+    grid-template-areas:"name val del" "cat pct tgt";gap:6px!important;margin-bottom:8px!important;
+    background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:8px;}
+  .port-row .pr-name{grid-area:name;}.port-row .pr-val{grid-area:val;}.port-row .pr-del{grid-area:del;justify-self:end;}
+  .port-row .pr-cat{grid-area:cat;}.port-row .pr-pct{grid-area:pct;font-size:12px!important;}.port-row .pr-tgt{grid-area:tgt;}
+  .port-row .pr-pct::before{content:'עכשיו ';color:var(--t3);font-weight:600;}
+  .port-tsum-row{display:flex!important;justify-content:flex-end;gap:10px;}
+  .port-tsum-row>div:empty{display:none;}
+  #port-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;}
+  #port-stats .stat{padding:10px 8px;}
+  #port-stats .stat label{font-size:10.5px;margin-bottom:4px;letter-spacing:0;}
+  #port-stats .stat .val{font-size:15px!important;letter-spacing:-.5px;}
+  #p-portfolio .chwrap{height:170px;}
+  /* (v=215) net worth: parts fold to one line (networth.js nwMobFold) */
+  .nw-sec .ch-title,.nw-periods .ch-title{cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:0;}
+  .nw-sec:not(.nw-closed) .ch-title,.nw-periods:not(.nw-closed) .ch-title{margin-bottom:8px;}
+  .nw-closed>:not(.ch-title){display:none!important;}
+  .nw-closed{padding-top:13px;padding-bottom:13px;}
+  .nw-fold-tag{margin-inline-start:auto;display:flex;align-items:center;gap:8px;}
+  .nw-fold-sum{font-size:13px;font-weight:800;color:var(--teal);direction:ltr;}
+  .nw-fold-chev{color:var(--t3);font-size:12px;}
+  /* (v=215) monthly budget rows: the row name got ~70px (cut to "שכר דיר"); narrower amount + currency give it room */
+  [id^=brow-]{gap:5px!important;}
+  [id^=brow-]>input[type=number]{width:78px!important;flex:0 0 78px!important;padding-left:6px!important;padding-right:6px!important;}
+  [id^=brow-]>select{width:38px!important;}
+  [id^=brow-]>button{padding:0!important;}
+  [id^=brow-] .bdel{min-width:28px;}
+  .bcol-sum{white-space:nowrap;}
+  /* (v=215) home: the display-currency row only while a foreign currency is on (also in settings) */
+  #dash-cur-row:not(.cur-foreign){display:none!important;}
+  /* (v=215) "add to home screen" with a see-through status bar: keep the top bar under the clock / battery */
+  .topbar{padding-top:env(safe-area-inset-top,0px);height:calc(52px + env(safe-area-inset-top,0px));}
   /* less scrolling */
   #pen-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;}
   #pen-summary .stat{padding:10px 8px;}
@@ -810,7 +843,7 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
   /* net worth table: the row names stay in view while the periods scroll */
   .nwrow{overflow:visible;}
   .nwrow>div:first-child{position:sticky;right:0;z-index:2;background:var(--s1);}
-  .nwcell,.nwcell-wrap{min-width:84px;}
+  .nwcell,.nwcell-wrap{min-width:72px;}
   /* bigger touch targets */
   .bdel{min-width:36px;min-height:36px;}
   .btnadd-sm{padding:9px 14px;font-size:13px;}

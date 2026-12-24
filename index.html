@@ -24,6 +24,17 @@
   if(window.top!==window.self){try{window.top.location=window.self.location.href;}catch(e){document.documentElement.style.display='none';}}
 }catch(e){}})();
 </script>
+<script>
+// iPhone / iPad zoom into any field whose text is under 16px and don't zoom back. maximum-scale=1 stops
+// only that there (pinch zoom still works on iOS). Not on Android: there it would block pinch zoom, and
+// Android doesn't auto-zoom anyway. (Tom, 2026-12-24, v=215, released to everyone)
+(function(){try{
+  var u=navigator.userAgent;
+  if(!(/iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))return;
+  var m=document.querySelector('meta[name=viewport]');
+  if(m&&m.content.indexOf('maximum-scale')<0)m.setAttribute('content',m.content+', maximum-scale=1');
+}catch(e){}})();
+</script>
 <title>מעקב פיננסי | Tom Ani</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#42ebd6">
@@ -31,8 +42,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=214">
-<link rel="stylesheet" href="styles/lessons.css?v=214">
+<link rel="stylesheet" href="styles/main.css?v=215">
+<link rel="stylesheet" href="styles/lessons.css?v=215">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -117,7 +128,7 @@
       <div id="today-board"></div>
       <div id="hy-banner-dash"></div>
       <div id="mc-banner-dash"></div>
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <div id="dash-cur-row" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
         <span style="font-size:12px;color:var(--t3)">💱 מטבע תצוגה:</span>
         <select id="dash-currency" onchange="setDisplayCurrency(this)"
           style="background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--teal);font-family:var(--font);font-size:13px;font-weight:700;padding:5px 10px;cursor:pointer"></select>
@@ -433,25 +444,25 @@
       <div class="last-updated-bar" id="lup-p-nw"><span class="lup-dot"></span><span></span></div>
       <button onclick="showNWChange()" style="width:100%;margin-bottom:14px;background:linear-gradient(135deg,rgba(66,235,214,.16),rgba(66,235,214,.04));border:1.5px solid var(--teal-border);color:var(--teal);border-radius:12px;padding:12px;font-family:var(--font);font-size:13.5px;font-weight:800;cursor:pointer;transition:background .15s" onmouseover="this.style.background='rgba(66,235,214,.24)'" onmouseout="this.style.background='linear-gradient(135deg,rgba(66,235,214,.16),rgba(66,235,214,.04))'">📸 הצג את השינוי בשווי נטו (לצילום מסך)</button>
       <div id="nw-summary-stats" class="g4" style="display:none;margin-bottom:16px"></div>
-      <div class="card">
+      <div class="card nw-periods">
         <div class="ch-title">תקופות מעקב</div>
         <div class="ch-hint">הכנס את התאריך הראשון — לדוגמה: <strong>9/2023</strong> (ספטמבר 2023). שאר העמודות יתמלאו אוטומטית.</div>
         <div class="g3" id="period-heads"></div>
       </div>
       <div id="nw-mobile-toggle"></div>
-      <div class="card"><div class="ch-title"><i data-lucide="home" class="tile-icon"></i> נכסים</div>
+      <div class="card nw-sec" data-sec="assets"><div class="ch-title"><i data-lucide="home" class="tile-icon"></i> נכסים</div>
         <div class="ch-hint">שווי נכסים פיזיים — דירה, רכב, מזומן</div>
         <div class="nw-table-wrap"><div id="nw-assets"></div></div>
         <button class="btnadd" style="margin-top:8px" onclick="addNWRow('assets')">+ הוסף שורה</button></div>
-      <div class="card"><div class="ch-title"><i data-lucide="trending-up" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> השקעות</div>
+      <div class="card nw-sec" data-sec="investments"><div class="ch-title"><i data-lucide="trending-up" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> השקעות</div>
         <div class="ch-hint">מתמלא אוטומטית מנתוני הפנסיה — ניתן לערוך ידנית</div>
         <div class="nw-table-wrap"><div id="nw-investments"></div></div>
         <button class="btnadd" style="margin-top:8px" onclick="addNWRow('investments')">+ הוסף שורה</button></div>
-      <div class="card"><div class="ch-title"><i data-lucide="piggy-bank" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> חסכונות</div>
+      <div class="card nw-sec" data-sec="savings"><div class="ch-title"><i data-lucide="piggy-bank" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> חסכונות</div>
         <div class="ch-hint">קרן חירום וחסכונות — נכלל בחישוב שווי נטו</div>
         <div class="nw-table-wrap"><div id="nw-savings"></div></div>
         <button class="btnadd" style="margin-top:8px" onclick="addNWRow('savings')">+ הוסף שורה</button></div>
-      <div class="card"><div class="ch-title"><i data-lucide="credit-card" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> חובות</div>
+      <div class="card nw-sec" data-sec="debts"><div class="ch-title"><i data-lucide="credit-card" style="width:16px;height:16px;vertical-align:middle;margin-left:4px"></i> חובות</div>
         <div class="ch-hint">משכנתא, הלוואות — מנוכה מסך הנכסים</div>
         <div class="nw-table-wrap"><div id="nw-debts"></div></div>
         <button class="btnadd" style="margin-top:8px" onclick="addNWRow('debts')">+ הוסף שורה</button></div>
@@ -466,7 +477,7 @@
       <div id="portfolios-container"></div>
       <button class="btnadd" style="margin-bottom:16px" onclick="addPortfolio()">+ הוספת תיק השקעות חדש</button>
       <div id="portfolio-selector" style="margin-bottom:12px"></div>
-      <div class="g3" style="margin-bottom:16px">
+      <div class="g3" id="port-stats" style="margin-bottom:16px">
         <div class="stat teal"><label>שווי תיק</label><div class="val vt" id="port-total">₪0</div></div>
         <div class="stat"><label>מספר השקעות</label><div class="val vb" id="port-count">0</div></div>
         <div class="stat"><label>קטגוריות</label><div class="val va" id="port-cats">0</div></div>
@@ -654,6 +665,14 @@
           <button class="btnsave" onclick="userChangeEmail()" style="margin-top:8px">עדכן מייל</button>
           <div id="sec-email-status" style="font-size:12px;margin-top:8px;text-align:right;display:none"></div>
         </div>
+      </div>
+
+      <!-- Display currency (phone only — on a computer it's at the top of the home page; on a phone the home
+           page shows it only while a foreign currency is chosen. Tom, 2026-12-24, v=215) -->
+      <div class="card mob-only" style="margin-top:16px">
+        <div class="ch-title">💱 מטבע תצוגה</div>
+        <div class="ch-hint">משנה את כל התצוגה במערכת. הנתונים עצמם נשמרים כפי שהם.</div>
+        <div class="sf"><select id="set-currency" onchange="setDisplayCurrency(this)"></select></div>
       </div>
 
       <!-- Reset (phone only — on a computer it's in the top bar; Tom, 2026-12-24, v=214) -->
@@ -934,26 +953,26 @@
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
      Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=214"></script>
-<script defer src="js/cashflow-goals.js?v=214"></script>
-<script defer src="js/pension.js?v=214"></script>
-<script defer src="js/networth.js?v=214"></script>
-<script defer src="js/portfolio.js?v=214"></script>
-<script defer src="js/dashboard.js?v=214"></script>
-<script defer src="js/settings.js?v=214"></script>
-<script defer src="js/admin.js?v=214"></script>
-<script defer src="js/misc.js?v=214"></script>
-<script defer src="js/budget.js?v=214"></script>
-<script defer src="js/budget-detail.js?v=214"></script>
-<script defer src="js/budget-accounts.js?v=214"></script>
-<script defer src="js/budget-period.js?v=214"></script>
-<script defer src="js/month-close.js?v=214"></script>
-<script defer src="js/half-year.js?v=214"></script>
-<script defer src="js/today.js?v=214"></script>
-<script defer src="js/card-month.js?v=214"></script>
-<script defer src="js/help-center.js?v=214"></script>
-<script defer src="js/statement-import.js?v=214"></script>
-<script defer src="js/lessons.js?v=214"></script>
-<script defer src="js/course-tools.js?v=214"></script>
+<script defer src="js/core.js?v=215"></script>
+<script defer src="js/cashflow-goals.js?v=215"></script>
+<script defer src="js/pension.js?v=215"></script>
+<script defer src="js/networth.js?v=215"></script>
+<script defer src="js/portfolio.js?v=215"></script>
+<script defer src="js/dashboard.js?v=215"></script>
+<script defer src="js/settings.js?v=215"></script>
+<script defer src="js/admin.js?v=215"></script>
+<script defer src="js/misc.js?v=215"></script>
+<script defer src="js/budget.js?v=215"></script>
+<script defer src="js/budget-detail.js?v=215"></script>
+<script defer src="js/budget-accounts.js?v=215"></script>
+<script defer src="js/budget-period.js?v=215"></script>
+<script defer src="js/month-close.js?v=215"></script>
+<script defer src="js/half-year.js?v=215"></script>
+<script defer src="js/today.js?v=215"></script>
+<script defer src="js/card-month.js?v=215"></script>
+<script defer src="js/help-center.js?v=215"></script>
+<script defer src="js/statement-import.js?v=215"></script>
+<script defer src="js/lessons.js?v=215"></script>
+<script defer src="js/course-tools.js?v=215"></script>
 </body>
 </html>

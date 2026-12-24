@@ -370,7 +370,7 @@ function _hcStyle(){
 .hc-tip:hover{background:rgba(66,235,214,.2)}
 #hc-panel .hc-empty{font-size:13.5px;color:var(--t2);line-height:1.8;text-align:center;padding:16px 4px}
 @media(max-width:640px){#hc-btn{bottom:84px;left:12px;padding:8px 13px 8px 10px;font-size:13px}#hc-panel{border-right:none;right:0;width:auto}
-  body:not(.lsn-only) #hc-btn{top:9px;bottom:auto;height:34px;padding:0 12px 0 7px;box-shadow:none}}
+  body:not(.lsn-only) #hc-btn{top:calc(9px + env(safe-area-inset-top,0px));bottom:auto;height:34px;padding:0 12px 0 7px;box-shadow:none}}
 body.lsn-only #hc-btn{bottom:22px}`;
   document.head.appendChild(s);
 }

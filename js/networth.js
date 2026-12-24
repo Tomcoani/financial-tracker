@@ -215,7 +215,31 @@ function renderNW(){
   renderNWSection('nw-savings','savings');
   renderNWSection('nw-debts','debts');
   renderNWSummary();
+  nwMobFold();
 }
+// ── Phone: each net-worth part folds to one line — its name + latest total (Tom, 2026-12-24, v=215, released to everyone) ──
+// Closed when the page opens (per page load, not saved); a tap on the title opens / closes it. "תקופות מעקב"
+// (set once) is closed too once its first period is filled. On a computer nothing changes.
+let _nwMobOpen=new Set();
+function nwMobToggle(k){if(_nwMobOpen.has(k))_nwMobOpen.delete(k);else _nwMobOpen.add(k);nwMobFold();}
+function nwMobFold(){
+  const mob=isMobileNW();
+  document.querySelectorAll('#p-nw .nw-sec, #p-nw .nw-periods').forEach(card=>{
+    const k=card.dataset.sec||'periods',t=card.querySelector('.ch-title');if(!t)return;
+    let tag=t.querySelector('.nw-fold-tag');
+    if(!mob){card.classList.remove('nw-closed');if(tag)tag.remove();t.onclick=null;return;}
+    if(k==='periods'&&!D.nwPeriods[0]){card.classList.remove('nw-closed');if(tag)tag.remove();t.onclick=null;return;}
+    const open=_nwMobOpen.has(k);
+    card.classList.toggle('nw-closed',!open);
+    let txt;
+    if(k==='periods'){const ps=D.nwPeriods.filter(Boolean);txt=ps.length>1?`${ps[0]} עד ${ps[ps.length-1]}`:ps[0];}
+    else{const c=getLatestNWCol(),s=sumSec(k,c);txt=s>0?fmt(s):'';}
+    if(!tag){tag=document.createElement('span');tag.className='nw-fold-tag';t.appendChild(tag);}
+    tag.innerHTML=`<span class="nw-fold-sum"${k==='periods'?' style="direction:rtl"':''}>${esc(txt||'')}</span><span class="nw-fold-chev">${open?'▾':'▸'}</span>`;
+    t.onclick=()=>nwMobToggle(k);
+  });
+}
+window.addEventListener('resize',()=>{if(typeof D==='object'&&D&&D.nwPeriods&&D.nwData)try{nwMobFold();}catch(e){}});
 // Build a grid-template-columns string respecting column collapse
 function nwGridCols(cnt){
   const lbl=isMobileNW()?'104px':'160px',del='24px';

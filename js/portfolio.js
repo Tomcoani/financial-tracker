@@ -52,7 +52,7 @@ function renderPortfolio(){
     // Body (hidden when the portfolio is collapsed to a single row)
     html+=`<div id="port-body-${pi}" style="display:${collapsed?'none':'block'}">`;
     // Column headers
-    html+=`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;
+    html+=`<div class="port-head" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;
       font-size:10px;color:var(--t3);font-weight:700;text-transform:uppercase;margin-bottom:8px;text-align:right">
       <div>שם ניירות הערך</div>
       <div>קטגוריה<span class="q-tip">?<span class="q-popup" style="width:260px;white-space:normal;text-align:right;line-height:1.7">מה כל קטגוריה אומרת:<br>• <b>מניות ישראל</b> — השקעה במדד או בחברות הנסחרות בישראל<br>• <b>מניות חו"ל</b> — השקעה במדד או בחברות בחו"ל (למשל S&P 500)<br>• <b>אג"ח</b> — אגרות חוב: הלוואה לממשלה או לחברה שמחזירה ריבית<br>• <b>נדל"ן</b> — נכסים או קרנות נדל"ן (REIT)<br>• <b>סחורות</b> — זהב, נפט, מתכות וכו'<br>• <b>מזומן</b> — כסף נזיל / קרן כספית<br>• <b>אחר</b> — כל השקעה שלא נכנסת לקטגוריות שלמעלה</span></span></div>
@@ -66,23 +66,24 @@ function renderPortfolio(){
       const vIL=portItemILS(p);
       const curPct=portTotal>0&&vIL>0?(vIL/portTotal*100).toFixed(1):'—';
       const catOpts=PORT_CATS.map(c=>`<option${c===p.category?' selected':''}>${c}</option>`).join('');
-      html+=`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:7px;align-items:center">
-        <input class="port-input" value="${esc(p.name||'')}" placeholder="שם נייר הערך / קרן" data-pi="${pi}" data-ii="${ii}" data-f="name" oninput="portItemUpdate(this)" style="text-align:right"/>
-        <select class="port-input" data-pi="${pi}" data-ii="${ii}" data-f="category" oninput="portItemUpdate(this)" style="color:var(--white)">${catOpts}</select>
-        <div style="display:flex;gap:4px;align-items:center;min-width:0">
+      // (phone, v=215) each holding becomes a small card: name · value · × / category · now % · target % (styles/main.css .port-row)
+      html+=`<div class="port-row" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:7px;align-items:center">
+        <input class="port-input pr-name" value="${esc(p.name||'')}" placeholder="שם נייר הערך / קרן" data-pi="${pi}" data-ii="${ii}" data-f="name" oninput="portItemUpdate(this)" style="text-align:right"/>
+        <select class="port-input pr-cat" data-pi="${pi}" data-ii="${ii}" data-f="category" oninput="portItemUpdate(this)" style="color:var(--white)">${catOpts}</select>
+        <div class="pr-val" style="display:flex;gap:4px;align-items:center;min-width:0">
           <input class="port-input" type="number" value="${p.value||''}" placeholder="0" data-pi="${pi}" data-ii="${ii}" data-f="value" oninput="portItemUpdate(this)" onblur="validateNum(this.value,'portValue',this)" style="min-width:0;flex:1"/>
           <select class="port-input" data-pi="${pi}" data-ii="${ii}" data-f="currency" oninput="portItemUpdate(this)" style="width:40px;flex-shrink:0;padding:6px 2px;color:var(--teal)">
             <option value="ILS"${(p.currency||'ILS')==='ILS'?' selected':''}>₪</option>
             <option value="USD"${p.currency==='USD'?' selected':''}>$</option>
           </select>
         </div>
-        <div id="pct-${pi}-${ii}" style="text-align:center;font-size:13px;font-weight:700;color:var(--teal)">${curPct}%</div>
-        <input class="port-input" type="number" value="${p.targetPct||''}" placeholder="%" data-pi="${pi}" data-ii="${ii}" data-f="targetPct" oninput="portItemUpdate(this)" onblur="validateNum(this.value,'portTarget',this)"/>
-        <button class="bdel" onclick="delPortItem(${pi},${ii})">×</button>
+        <div id="pct-${pi}-${ii}" class="pr-pct" style="text-align:center;font-size:13px;font-weight:700;color:var(--teal)">${curPct}%</div>
+        <input class="port-input pr-tgt" type="number" value="${p.targetPct||''}" placeholder="% יעד" data-pi="${pi}" data-ii="${ii}" data-f="targetPct" oninput="portItemUpdate(this)" onblur="validateNum(this.value,'portTarget',this)"/>
+        <button class="bdel pr-del" onclick="delPortItem(${pi},${ii})">×</button>
       </div>`;
     });
     // The sum of the "% יעד" column, under it (beta)
-    if(portTargetsOn())html+=`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:4px;align-items:center">
+    if(portTargetsOn())html+=`<div class="port-tsum-row" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 40px;gap:8px;margin-bottom:4px;align-items:center">
         <div></div><div></div><div></div><div style="text-align:center;font-size:11px;color:var(--t3);font-weight:700">סה"כ יעד</div>
         <div id="port-tsum-${pi}" style="text-align:center;font-size:13px;font-weight:800">${portTargetSumHtml(port.items)}</div><div></div>
       </div>`;
