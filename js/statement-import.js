@@ -1089,7 +1089,34 @@ function cardOwners(){
 }
 // the cards of a file (4 digits), bank statements have none
 function fileCards(f){return [...new Set((f.txns||[]).filter(t=>!t.bank&&t.card).map(t=>String(t.card)))];}
-function fileOwner(f,own){const a=[...new Set(fileCards(f).map(d=>own[d]).filter(Boolean))];return a.length===1?a[0]:'';}
+function fileOwner(f,own){
+  if(f.source==='דף בנק')return typeof isBeta==='function'&&isBeta()?bankOwner(f):''; // BETA v=223
+  const a=[...new Set(fileCards(f).map(d=>own[d]).filter(Boolean))];return a.length===1?a[0]:'';}
+// ── Whose bank statement is it? (BETA, Tom, 2026-12-26, v=223) ──
+// A bank statement has no card number. It's known by who it pays and who pays it: the salary payer,
+// the regular transfers, the rent. Each name of the file that appears in the bank lines of exactly
+// one account counts for that account; one clear winner (3+ such names, 3× the runner-up) owns it.
+// Tested on a real household (2 partners + joint): every month went to the right account.
+// A "keep it here" choice for the file (SI.filePick) wins.
+const bankNm=s=>String(s||'').toLowerCase().replace(/[0-9]/g,'').replace(/[״"׳'`.,\-_/\\*|()·:]+/g,' ').replace(/\s+/g,' ').trim().slice(0,22);
+let _bankSets=null; // per account: the names in its bank lines (built once per upload)
+function bankSets(){
+  if(_bankSets)return _bankSets;
+  _bankSets={};budgetAccs().forEach(a=>{const s=new Set();
+    Object.values(budgetAccMonths(a.id)||{}).forEach(m=>(m.tx||[]).forEach(x=>{if(/^עו"ש/.test(x.s||''))s.add(bankNm(x.n));}));
+    _bankSets[a.id]=s;});
+  return _bankSets;
+}
+function bankOwner(f){
+  if(SI.filePick&&SI.filePick[f.id])return SI.filePick[f.id];
+  const sets=bankSets(),ids=Object.keys(sets);
+  const names=[...new Set((f.txns||[]).filter(t=>t.bank).map(t=>bankNm(String(t.merchant).slice(0,60))).filter(n=>n.length>2))];
+  const score={};ids.forEach(i=>score[i]=0);
+  names.forEach(n=>{const has=ids.filter(i=>sets[i].has(n));if(has.length===1)score[has[0]]++;});
+  const r=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+  return r.length&&r[0][1]>=3&&r[0][1]>=3*((r[1]||[])[1]||0)?r[0][0]:'';
+}
+const fileWhat=f=>f.source==='דף בנק'?'דף העו"ש'+(f.bankName?' '+f.bankName:''):'הכרטיס '+fileCards(f).join(', ');
 // after files were added / a card's account was picked: move the whole upload to the card's account
 function routeToOwner(){
   if(!siAccsOn())return;
@@ -1107,13 +1134,13 @@ function ownerBox(){
   let out='';
   const lbl=(f,d)=>h((f.source||'כרטיס')+' '+d);
   if(SI.routedFrom){
-    const ds=[...new Set(SI.files.flatMap(fileCards).filter(d=>own[d]===cur))];
-    out+=box('t',`💳 <b>עברנו לחשבון "${name(cur)}"</b> — ${ds.length>1?'הכרטיסים':'הכרטיס'} ${h(ds.join(', '))} ${ds.length>1?'שייכים':'שייך'} לחשבון הזה, אז העסקאות ייכנסו אליו ולא ל"${name(SI.routedFrom)}".
+    const what=SI.files.filter(f=>fileOwner(f,own)===cur).map(fileWhat);
+    out+=box('t',`💳 <b>עברנו לחשבון "${name(cur)}"</b> — ${h(what.join(' ו'))} ${what.length>1?'שייכים':'שייך'} לחשבון הזה, אז העסקאות ייכנסו אליו ולא ל"${name(SI.routedFrom)}".
       <button style="${LINK}" onclick="SIX.stayAcc()">להשאיר בכל זאת ב"${name(SI.routedFrom)}"</button>`);
   }
   // a file whose card belongs to another account than the one open (mixed upload)
   SI.files.forEach(f=>{const o=fileOwner(f,own);if(!o||o===cur)return;
-    out+=box('w',`⚠️ הקובץ <b>${h(f.name)}</b> (${h(fileCards(f).join(', '))}) שייך לחשבון <b>"${name(o)}"</b>. כדי שלא ייכנס ל"${name(cur)}" אפשר להסיר אותו מכאן ולהעלות אותו בנפרד.
+    out+=box('w',`⚠️ הקובץ <b>${h(f.name)}</b> (${h(fileWhat(f))}) שייך לחשבון <b>"${name(o)}"</b>. כדי שלא ייכנס ל"${name(cur)}" אפשר להסיר אותו מכאן ולהעלות אותו בנפרד.
       <button style="${LINK}" onclick="SIX.remove(${f.id})">להסיר את הקובץ</button>`);});
   // a card no account has had yet → ask once
   SI.files.forEach(f=>fileCards(f).filter(d=>!own[d]).forEach(d=>{
@@ -1547,13 +1574,13 @@ window.SIX={
     SI.files=[];SI.txns=[];SI.session={};SI.open={};SI.showSkip=false;SI.showTech=false;SI.mode='add';
     SI.bizSession={};SI.bizCards=Object.assign({},D.importBizCards||{}); // remembered business cards
     SI.month=D.budgetCurMonth;
-    SI.cardPick={};SI.routedFrom=''; // whose card is it (beta v=221)
+    SI.cardPick={};SI.filePick={};SI.routedFrom='';_bankSets=null; // whose card / bank statement is it (v=221, v=223)
     modal().style.display='flex';render();
   },
   // keep the upload in the account it was opened in: its cards now count as that account's
   stayAcc(){
     const back=SI.routedFrom;if(!back)return;
-    SI.files.forEach(f=>fileCards(f).forEach(d=>{SI.cardPick[d]=back;}));
+    SI.files.forEach(f=>{fileCards(f).forEach(d=>{SI.cardPick[d]=back;});if(f.source==='דף בנק')SI.filePick[f.id]=back;});
     SI.routedFrom='';budgetAccSwitch(back);rebuild();render();
   },
   ownerPick(d,id){SI.cardPick[d]=id;routeToOwner();rebuild();render();},
