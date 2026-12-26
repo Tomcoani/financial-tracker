@@ -1068,6 +1068,59 @@ function cardList(){
     c[k].n++;c[k].sum+=t.val;});
   return Object.values(c);
 }
+// ── Whose card is it? (BETA, Tom, 2026-12-26, v=221) ──
+// With several budget accounts (one per partner + joint), a card file uploaded while the wrong
+// account is open is moved to the account that card belongs to. A card belongs to the account it
+// was last saved to (D.budgetCardOwner, written on every save — so a "keep it here" choice sticks);
+// cards saved before that are known from the transactions already in each account (the account
+// holding most of the card's transactions). A card seen for the first time is asked about once.
+const siOwnerOn=()=>typeof isBeta==='function'&&isBeta();
+const siAccsOn=()=>siOwnerOn()&&typeof budgetAccs==='function'&&(budgetAccs()||[]).length>1&&D.budgetView!=='all';
+function cardOwners(){
+  const cnt={};
+  budgetAccs().forEach(a=>Object.values(budgetAccMonths(a.id)||{}).forEach(m=>(m.tx||[]).forEach(x=>{
+    if(!x.s||/^עו"ש/.test(x.s))return;const d=(String(x.s).match(/(\d{4})$/)||[])[1];if(!d)return;
+    const o=(cnt[d]=cnt[d]||{});o[a.id]=(o[a.id]||0)+1;})));
+  const own={};Object.entries(cnt).forEach(([d,o])=>{own[d]=Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0];});
+  const ids=new Set(budgetAccs().map(a=>a.id));
+  Object.entries(D.budgetCardOwner||{}).forEach(([d,id])=>{if(ids.has(id))own[d]=id;});
+  Object.entries(SI.cardPick||{}).forEach(([d,id])=>{own[d]=id;});
+  return own;
+}
+// the cards of a file (4 digits), bank statements have none
+function fileCards(f){return [...new Set((f.txns||[]).filter(t=>!t.bank&&t.card).map(t=>String(t.card)))];}
+function fileOwner(f,own){const a=[...new Set(fileCards(f).map(d=>own[d]).filter(Boolean))];return a.length===1?a[0]:'';}
+// after files were added / a card's account was picked: move the whole upload to the card's account
+function routeToOwner(){
+  if(!siAccsOn())return;
+  const own=cardOwners();
+  const targets=[...new Set(SI.files.map(f=>fileOwner(f,own)).filter(Boolean))];
+  if(targets.length!==1||targets[0]===D.budgetActiveAcc)return;
+  if(!SI.routedFrom)SI.routedFrom=D.budgetActiveAcc;
+  budgetAccSwitch(targets[0]);
+  if(SI.routedFrom===D.budgetActiveAcc)SI.routedFrom='';
+}
+function ownerBox(){
+  if(!siAccsOn())return '';
+  const own=cardOwners(),cur=D.budgetActiveAcc,name=id=>h(budgetAccName(id));
+  const box=(col,html)=>`<div style="background:${col==='w'?'rgba(245,158,11,.08)':'rgba(66,235,214,.07)'};border:1px solid ${col==='w'?'rgba(245,158,11,.35)':'var(--teal-border)'};border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:12.5px;line-height:1.6">${html}</div>`;
+  let out='';
+  const lbl=(f,d)=>h((f.source||'כרטיס')+' '+d);
+  if(SI.routedFrom){
+    const ds=[...new Set(SI.files.flatMap(fileCards).filter(d=>own[d]===cur))];
+    out+=box('t',`💳 <b>עברנו לחשבון "${name(cur)}"</b> — ${ds.length>1?'הכרטיסים':'הכרטיס'} ${h(ds.join(', '))} ${ds.length>1?'שייכים':'שייך'} לחשבון הזה, אז העסקאות ייכנסו אליו ולא ל"${name(SI.routedFrom)}".
+      <button style="${LINK}" onclick="SIX.stayAcc()">להשאיר בכל זאת ב"${name(SI.routedFrom)}"</button>`);
+  }
+  // a file whose card belongs to another account than the one open (mixed upload)
+  SI.files.forEach(f=>{const o=fileOwner(f,own);if(!o||o===cur)return;
+    out+=box('w',`⚠️ הקובץ <b>${h(f.name)}</b> (${h(fileCards(f).join(', '))}) שייך לחשבון <b>"${name(o)}"</b>. כדי שלא ייכנס ל"${name(cur)}" אפשר להסיר אותו מכאן ולהעלות אותו בנפרד.
+      <button style="${LINK}" onclick="SIX.remove(${f.id})">להסיר את הקובץ</button>`);});
+  // a card no account has had yet → ask once
+  SI.files.forEach(f=>fileCards(f).filter(d=>!own[d]).forEach(d=>{
+    out+=box('t',`💳 <b>כרטיס חדש: ${lbl(f,d)}</b> — של איזה חשבון הוא? נזכור לפעמים הבאות.
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${budgetAccs().map(a=>`<button onclick="SIX.ownerPick('${d}','${a.id}')" style="${BTN}padding:4px 10px;font-size:12px;background:${a.id===cur?'var(--teal)':'var(--s1)'};color:${a.id===cur?'#080c14':'var(--t2)'};border:1px solid ${a.id===cur?'var(--teal)':'var(--border)'};font-weight:700">${name(a.id)}</button>`).join('')}</div>`);}));
+  return out+`<div style="font-size:11.5px;color:var(--t3);margin:-2px 0 8px">📂 העסקאות ייכנסו לחשבון: <b style="color:var(--teal)">${name(cur)}</b></div>`;
+}
 
 // ── Modal ──
 function modal(){
@@ -1360,6 +1413,7 @@ function reviewView(){
     </div>`:'';
   return `<h2>✓ מצאנו ${SI.txns.length} תנועות</h2>
     <div style="font-size:13px;margin:-2px 0 6px">הוצאות <b>${money(total)}</b>${incTotal?` · הכנסות <b style="color:var(--teal)">${money(incTotal)}</b>`:''}</div>
+    ${ownerBox()}
     ${(()=>{const d=SI.txns.filter(t=>t.dupTx);return d.length?`<div style="background:rgba(66,235,214,.07);border:1px solid var(--teal-border);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:12.5px">🔁 <b>${d.length} פעולות כבר רשומות בתקציב</b> (מקובץ שהועלה קודם או מקובץ חופף) — הן לא ייספרו שוב.</div>`:'';})()}
     ${monthsBox}
     ${files}${dropZone(true)}
@@ -1493,8 +1547,16 @@ window.SIX={
     SI.files=[];SI.txns=[];SI.session={};SI.open={};SI.showSkip=false;SI.showTech=false;SI.mode='add';
     SI.bizSession={};SI.bizCards=Object.assign({},D.importBizCards||{}); // remembered business cards
     SI.month=D.budgetCurMonth;
+    SI.cardPick={};SI.routedFrom=''; // whose card is it (beta v=221)
     modal().style.display='flex';render();
   },
+  // keep the upload in the account it was opened in: its cards now count as that account's
+  stayAcc(){
+    const back=SI.routedFrom;if(!back)return;
+    SI.files.forEach(f=>fileCards(f).forEach(d=>{SI.cardPick[d]=back;}));
+    SI.routedFrom='';budgetAccSwitch(back);rebuild();render();
+  },
+  ownerPick(d,id){SI.cardPick[d]=id;routeToOwner();rebuild();render();},
   close(){const o=document.getElementById('si-modal');if(o)o.style.display='none';SI.files=[];SI.txns=[];},
   async add(list){
     list=[...(list||[])];if(!list.length)return;
@@ -1505,7 +1567,10 @@ window.SIX={
     // First upload: if the file is clearly about a month that doesn't match the open one, still keep
     // the open month (that's what the client is working on) — the selector shows the alternatives.
     if(first)SI.month=D.budgetCurMonth;
-    rebuild();render();
+    rebuild();
+    // (beta v=221) a card of another account → the upload moves there (rebuilt against its months)
+    const was=D.budgetActiveAcc;routeToOwner();if(D.budgetActiveAcc!==was)rebuild();
+    render();
   },
   remove(id){SI.files=SI.files.filter(f=>f.id!==id);rebuild();render();},
   async unlock(id){
@@ -1686,6 +1751,9 @@ window.SIX={
       cardList().forEach(c=>{if(c.key.startsWith('file|'))return;if(SI.bizCards[c.key])bc[c.key]=true;else delete bc[c.key];});
       D.importBizCards=bc;
     }
+    // (beta v=221) every card saved now belongs to the account it was saved to
+    if(siAccsOn()){const co=Object.assign({},D.budgetCardOwner||{});
+      SI.files.forEach(f=>fileCards(f).forEach(d=>{co[d]=D.budgetActiveAcc;}));D.budgetCardOwner=co;}
     const n=SI.txns.filter(t=>t.target!=='skip').length;
     D.budgetCurMonth=key;
     touchSection('budget');markDirty();
