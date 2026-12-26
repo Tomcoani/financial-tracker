@@ -1068,13 +1068,13 @@ function cardList(){
     c[k].n++;c[k].sum+=t.val;});
   return Object.values(c);
 }
-// ── Whose card is it? (BETA, Tom, 2026-12-26, v=221) ──
+// ── Whose card is it? (Tom, 2026-12-26, v=221; released to everyone v=222) ──
 // With several budget accounts (one per partner + joint), a card file uploaded while the wrong
 // account is open is moved to the account that card belongs to. A card belongs to the account it
 // was last saved to (D.budgetCardOwner, written on every save — so a "keep it here" choice sticks);
 // cards saved before that are known from the transactions already in each account (the account
 // holding most of the card's transactions). A card seen for the first time is asked about once.
-const siOwnerOn=()=>typeof isBeta==='function'&&isBeta();
+const siOwnerOn=()=>true; // released to everyone (Tom, 2026-12-26, v=222)
 const siAccsOn=()=>siOwnerOn()&&typeof budgetAccs==='function'&&(budgetAccs()||[]).length>1&&D.budgetView!=='all';
 function cardOwners(){
   const cnt={};
