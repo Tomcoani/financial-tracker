@@ -816,6 +816,41 @@ function ownNameTokens(){
   const n=String(((D&&D.settings)||{}).displayName||'').trim();
   return n.split(/\s+/).filter(w=>w.length>=2);
 }
+// ── Money moved inside the household (Tom, 2026-12-26, v=225) ──
+// With several budget accounts (partner A, partner B, joint), a transfer from one of them to another
+// isn't spending in the one it left nor income in the one it reached ("תום אני ושרון שחר",
+// "העברה לשחר שרון,אני תום", "העברה מתום אני חשבון 18-001..."). The members' first names come from
+// the account names ("תום אישי" → תום); their surnames are learned from the bank lines that name two
+// members together, next to a first name ("תום אני ושרון שחר" → אני, שחר). A line is the household's
+// when it names two members, or one member next to a known surname — "העברה מתום כהן" (a client
+// who happens to be called Tom) is not.
+const HH_GENERIC=/^(אישי|אישית|חשבון|משותף|המשותף|של|עו"?ש|בנק|בן|בת|זוג|הבית|ראשי|נוסף|חדש|העברה|העברת|מחשבון|לחשבון|ביט|פייבוקס|הוראת|קבע|זיכוי|חיוב|מאת|עבור|אל|bit|paybox)$/i;
+const hhWords=s=>String(s||'').replace(/[·,.\-()\/\\|:"'״׳]+/g,' ').split(/\s+/).filter(Boolean);
+const hhBase=(w,set)=>set.has(w)?w:(/^[ולמבה]/.test(w)&&set.has(w.slice(1)))?w.slice(1):(/^(ול|ומ|מה|לה|וב)/.test(w)&&set.has(w.slice(2)))?w.slice(2):'';
+let _hh=null;
+function household(){
+  if(_hh)return _hh;
+  _hh={first:new Set(),sur:new Set()};
+  const accs=typeof budgetAccs==='function'&&budgetAccs();
+  if(!accs||accs.length<2)return _hh;
+  accs.forEach(a=>hhWords(a.name).forEach(w=>{if(w.length>=2&&!/\d/.test(w)&&!HH_GENERIC.test(w))_hh.first.add(w);}));
+  if(_hh.first.size<2){_hh.first=new Set();return _hh;} // e.g. "בן/בת זוג 1" + "בן/בת זוג 2": no names to go by
+  const learn=txt=>{const ws=hhWords(txt),bases=ws.map(w=>hhBase(w,_hh.first));
+    if(new Set(bases.filter(Boolean)).size<2)return;
+    bases.forEach((b,i)=>{if(!b)return;[ws[i-1],ws[i+1]].forEach(n=>{if(!n||hhBase(n,_hh.first)||n.length<2||/\d/.test(n)||HH_GENERIC.test(n))return;_hh.sur.add(n);});});};
+  accs.forEach(a=>Object.values(budgetAccMonths(a.id)||{}).forEach(m=>(m.tx||[]).forEach(x=>{if(/^עו"ש/.test(x.s||''))learn(x.n);})));
+  (SI.files||[]).forEach(f=>(f.txns||[]).forEach(t=>{if(t.bank)learn(t.merchant);}));
+  // the user's own name from the settings ("תום אני") gives a surname too
+  const dn=hhWords(((D&&D.settings)||{}).displayName);
+  if(dn.some(w=>_hh.first.has(w)))dn.forEach(w=>{if(!_hh.first.has(w)&&w.length>=2&&!HH_GENERIC.test(w))_hh.sur.add(w);});
+  return _hh;
+}
+function isHousehold(txt){
+  const hh=household();if(!hh.first.size)return false;
+  const ws=hhWords(txt),bases=ws.map(w=>hhBase(w,hh.first));
+  if(new Set(bases.filter(Boolean)).size>=2)return true;
+  return bases.some((b,i)=>b&&[ws[i-1],ws[i+1]].some(n=>n&&(hh.sur.has(n)||hh.sur.has(n.slice(1)))));
+}
 function bankKind(t){
   const txt=t.merchant+' '+t.opType;
   // tax withheld on securities ("מס ני"ע", "ניכוי מס מניירות ערך") is a tax, not money moved to investments
@@ -825,6 +860,7 @@ function bankKind(t){
   if(CARD_PAY_RE.test(t.merchant))return 'card';
   const own=ownNameTokens();
   if(own.length>=2&&own.every(w=>txt.includes(w)))return 'own';
+  if(typeof isBeta==='function'&&isBeta()&&isHousehold(t.merchant))return 'own'; // to / from the partner's or the joint account (BETA v=225)
   return t.income?'income':'expense';
 }
 function guessCat(t){
@@ -900,6 +936,7 @@ function learnedTarget(mk){
 }
 function rebuild(){
   const rows=monthRows();
+  _hh=null; // household names: learned again with the files of this upload (v=225)
   SI.txns=[];
   const seen=new Set(); // fingerprints already counted in this upload
   const imgSeen=new Set(); // screenshots of one long list overlap: a row seen in an earlier image is dropped
@@ -990,6 +1027,8 @@ function rebuild(){
     // A card bill / card credit in the bank ("מקס איט פי חיוב") is never income or an expense: its
     // purchases come from the card statement. A remembered row for it (an old assignment) is ignored.
     if(t.kind==='card'&&lt!==null&&SI.session[t.mk]===undefined)lt=null;
+    // Same for money moved between the household's own accounts (v=225): an old "ביט / העברות" for it is ignored
+    if(t.kind==='own'&&lt!==null&&SI.session[t.mk]===undefined)lt=null;
     if(t.income){
       // a remembered income row is used unless the client just flipped personal/business
       if(lt!==null&&(SI.session[t.mk]!==undefined||SI.bizSession[t.mk]===undefined)){
@@ -1574,7 +1613,7 @@ window.SIX={
     SI.files=[];SI.txns=[];SI.session={};SI.open={};SI.showSkip=false;SI.showTech=false;SI.mode='add';
     SI.bizSession={};SI.bizCards=Object.assign({},D.importBizCards||{}); // remembered business cards
     SI.month=D.budgetCurMonth;
-    SI.cardPick={};SI.filePick={};SI.routedFrom='';_bankSets=null; // whose card / bank statement is it (v=221, v=223)
+    SI.cardPick={};SI.filePick={};SI.routedFrom='';_bankSets=null;_hh=null; // whose card / bank statement is it (v=221, v=223)
     modal().style.display='flex';render();
   },
   // keep the upload in the account it was opened in: its cards now count as that account's
