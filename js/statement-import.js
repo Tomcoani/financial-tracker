@@ -1090,9 +1090,9 @@ function cardOwners(){
 // the cards of a file (4 digits), bank statements have none
 function fileCards(f){return [...new Set((f.txns||[]).filter(t=>!t.bank&&t.card).map(t=>String(t.card)))];}
 function fileOwner(f,own){
-  if(f.source==='דף בנק')return typeof isBeta==='function'&&isBeta()?bankOwner(f):''; // BETA v=223
+  if(f.source==='דף בנק')return bankOwner(f); // released to everyone (Tom, 2026-12-26, v=224)
   const a=[...new Set(fileCards(f).map(d=>own[d]).filter(Boolean))];return a.length===1?a[0]:'';}
-// ── Whose bank statement is it? (BETA, Tom, 2026-12-26, v=223) ──
+// ── Whose bank statement is it? (Tom, 2026-12-26, v=223; released to everyone v=224) ──
 // A bank statement has no card number. It's known by who it pays and who pays it: the salary payer,
 // the regular transfers, the rent. Each name of the file that appears in the bank lines of exactly
 // one account counts for that account; one clear winner (3+ such names, 3× the runner-up) owns it.
