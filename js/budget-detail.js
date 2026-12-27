@@ -756,14 +756,121 @@ function budgetMergeRows(fromEnc,toEnc){ // kept for one pair
   _budgetMergeRows(from,to);touchSection('budget');markDirty();renderBudget();
   showToast(`"${from.split('|')[1]}" אוחד לתוך "${to.split('|')[1]}" ✓`);
 }
+// ── The same transaction in two of the household's accounts (BETA, Tom 2026-12-27, v=226) ──
+// A file uploaded in both accounts (or in the wrong one before the owner routing existed) leaves its
+// transactions in both — the "all accounts" view counts them twice. A copy is the same date, amount,
+// source (card / bank label) and name. It's offered for removal in the account it does NOT belong
+// to: a card's account (D.budgetCardOwner), otherwise the account holding most of that source.
+const bXDupOn=()=>typeof isBeta==='function'&&isBeta();
+const _bXNm=s=>String(s||'').split(' · ')[0].replace(/\s+/g,' ').trim().toLowerCase();
+const _bXKey=x=>x.d+'|'+Math.round(Math.abs(x.a)*100)+'|'+(x.s||'')+'|'+_bXNm(x.n);
+function _bSrcOwner(s){
+  const d=(String(s).match(/(\d{4})$/)||[])[1],ids=new Set(budgetAccs().map(a=>a.id));
+  if(d&&D.budgetCardOwner&&ids.has(D.budgetCardOwner[d]))return D.budgetCardOwner[d];
+  const cnt={};budgetAccs().forEach(a=>Object.values(budgetAccMonths(a.id)||{}).forEach(m=>(m.tx||[]).forEach(x=>{if(x.s===s)cnt[a.id]=(cnt[a.id]||0)+1;})));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  return top.length&&(top.length<2||top[0][1]>top[1][1]*1.5)?top[0][0]:''; // '' = can't tell
+}
+function budgetCrossDups(m){
+  const accs=typeof budgetAccs==='function'&&budgetAccs();
+  if(!bXDupOn()||!accs||accs.length<2||D.budgetView==='all')return [];
+  const me=D.budgetActiveAcc,ck=D.budgetCurMonth,there={},owner={},out=[];
+  const use=x=>x.s&&x.k!=='skip|own'&&!x.off; // a transfer between the accounts is in both on purpose
+  accs.forEach(a=>{if(a.id===me)return;const om=(budgetAccMonths(a.id)||{})[ck];
+    ((om&&om.tx)||[]).filter(use).forEach(x=>{const k=_bXKey(x);(there[k]=there[k]||[]).push(a.id);});});
+  (m.tx||[]).filter(use).forEach(x=>{const k=_bXKey(x),l=there[k];if(!l||!l.length)return;
+    const o=owner[x.s]!==undefined?owner[x.s]:(owner[x.s]=_bSrcOwner(x.s));
+    if(o===me)return; // this copy is the right one — the other account offers to remove its copy
+    out.push({x,at:l.shift()});}); // two identical coffees: each copy matches one over there
+  return out;
+}
+function budgetRemoveCrossDups(){
+  const m=curBudget(),d=budgetCrossDups(m);if(!d.length)return;
+  const ids=new Set(d.map(o=>o.x.id));
+  m.tx=m.tx.filter(x=>!ids.has(x.id));
+  // the rows lose these amounts (never below what their remaining transactions add up to)
+  const per={};d.forEach(({x})=>{if(!String(x.k).startsWith('skip|'))per[x.k]=(per[x.k]||0)+x.a;});
+  Object.entries(per).forEach(([k,sum])=>{const [sec,name]=k.split('|');
+    const row=(m[sec]||[]).find(r=>(r.name||'').trim()===name);if(!row)return;
+    const listed=m.tx.filter(x=>!x.off&&x.k===k).reduce((s,x)=>s+x.a,0);
+    const v=Math.round(Math.max(_bNum(row.amount)-sum,listed));row.amount=v?String(v):'';});
+  touchSection('budget');markDirty();renderBudget();
+  showToast('הוסרו '+d.length+' פעולות כפולות מהחשבון הזה ✓');
+}
+function _bCrossDupHtml(m){
+  const d=budgetCrossDups(m);if(!d.length)return '';
+  const by={};d.forEach(o=>{by[o.at]=(by[o.at]||0)+1;});
+  const where=Object.keys(by).map(id=>'"'+esc(budgetAccName(id))+'"').join(' ו');
+  const sum=d.filter(o=>!String(o.x.k).startsWith('skip|')).reduce((s,o)=>s+o.x.a,0);
+  return `<div class="card" style="border-color:rgba(167,139,250,.45);background:rgba(167,139,250,.06)">
+    <div style="font-size:13.5px;font-weight:800;color:#a78bfa;margin-bottom:4px">👥 ${d.length===1?'פעולה אחת רשומה':d.length+' פעולות רשומות'} גם בחשבון ${where}</div>
+    <div style="font-size:12.5px;color:var(--t2);line-height:1.7;margin-bottom:6px">אותו קובץ הועלה כנראה בשני החשבונות, ולכן בתצוגת "כל החשבונות" הן נספרות פעמיים${sum?' ('+iln(fmt(sum))+')':''}. הן שייכות ל${where}, אז כדאי להוריד אותן מכאן.</div>
+    <div style="font-size:12px;color:var(--t3);margin-bottom:8px">${d.slice(0,6).map(({x})=>esc(_bShortDate(x.d))+' · '+esc(x.n)+' · '+fmt(x.a)+' · '+esc(x.s||'')).join('<br>')}${d.length>6?'<br>ועוד '+(d.length-6)+'...':''}</div>
+    <button onclick="budgetRemoveCrossDups()" class="btnsave" style="padding:7px 16px;font-size:12.5px">הסר אותן מהחשבון הזה ✓</button>
+  </div>`;
+}
+// ── A card statement that wasn't uploaded yet (BETA, Tom 2026-12-27, v=226) ──
+// Said up front, so the client knows exactly which file to download:
+//  • the bank paid a card bill and nothing from that card is in the budget (any of the household's
+//    accounts: a card can be paid from the joint account and recorded in a personal one);
+//  • a card uploaded in each of the two months before isn't here yet (for clients without a bank file).
+// "✕" hides one line for this month (m.missOk).
+function _bMissFiles(m){
+  if(!bXDupOn())return [];
+  const ck=D.budgetCurMonth,ok=new Set(m.missOk||[]),out=[];
+  const maps=typeof _bAllMonthMaps==='function'?_bAllMonthMaps():[D.budgetMonths];
+  // card sources recorded for this month anywhere (by billing month too: card-month.js)
+  const srcs=new Set(),segs=[];
+  maps.forEach(ms=>Object.entries(ms||{}).forEach(([k,mm])=>{
+    (mm.tx||[]).forEach(x=>{if(x.s&&!/^עו"ש/.test(x.s)&&(k===ck||x.bm===ck))srcs.add(x.s);});
+    if(k===ck)segs.push(...(mm.cardSegs||[]).map(s=>Object.assign({},s,{used:false})));}));
+  const issOf=s=>String(s).split(' ')[0],digOf=s=>(String(s).match(/(\d{4})$/)||[])[1]||'';
+  const have=(iss,ref)=>[...srcs].some(s=>(iss&&issOf(s)===iss)||(ref&&digOf(s)===ref));
+  const bk=m.bank;
+  if(bk&&Array.isArray(bk.cards)&&bk.cards.length){
+    const cards=budgetMatchCardBills(bk.cards,segs);
+    const miss={};
+    cards.filter(c=>!c.ok&&!_budgetIsImmediate(c)&&!have(c.iss,c.ref)).forEach(c=>{
+      const k=(c.iss||'כרטיס')+(c.ref?' '+c.ref:'');(miss[k]=miss[k]||{a:0,d:[]}).a+=c.a;miss[k].d.push(_bShortDate(c.d));});
+    Object.entries(miss).forEach(([k,v])=>{if(!ok.has(k))out.push({k,txt:`<b>פירוט ${esc(k)}</b>: ירדו מהעו"ש ${iln(fmt(v.a))} (${v.d.join(', ')}) ועוד אין פירוט, אז ההוצאות שבו לא בתקציב`});});
+  }
+  // a card from the last two months (this account) that's missing now, once the month has started filling
+  const prev=n=>{const [y,mo]=ck.split('-').map(Number),d=new Date(y,mo-1-n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+  const cardsIn=k=>new Set(((D.budgetMonths[k]||{}).tx||[]).filter(x=>x.s&&!/^עו"ש/.test(x.s)).map(x=>x.s));
+  const now=new Date(),thisMo=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  // (not in the first half of the current month: the card may not have been billed yet)
+  if((m.tx||[]).length&&ck<=thisMo&&!(ck===thisMo&&now.getDate()<15)){
+    const a=cardsIn(prev(1)),b=cardsIn(prev(2));
+    const said=s=>out.some(o=>issOf(o.k)===issOf(s)||(digOf(o.k)&&digOf(o.k)===digOf(s))); // already in a bank line above
+    [...a].filter(s=>b.has(s)&&!srcs.has(s)&&!ok.has(s)&&!said(s))
+      .forEach(s=>out.push({k:s,txt:`<b>${esc(s)}</b>: הועלה בחודשיים הקודמים ועוד לא החודש`}));
+  }
+  return out;
+}
+function budgetMissOk(kEnc){
+  const m=curBudget();m.missOk=(m.missOk||[]).concat(decodeURIComponent(kEnc));
+  touchSection('budget');markDirty();renderBudgetDups();
+}
+function _bMissHtml(m){
+  const l=_bMissFiles(m);if(!l.length)return '';
+  const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
+  return `<div class="card" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.06)">
+    <div style="font-size:13.5px;font-weight:800;color:var(--amber);margin-bottom:4px">📥 חסר ${l.length===1?'קובץ':l.length+' קבצים'} לחודש הזה</div>
+    ${l.map(o=>`<div style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--t2);line-height:1.7;padding:3px 0">
+      <span style="flex:1">💳 ${o.txt}</span>
+      <button onclick="budgetMissOk('${enc(o.k)}')" title="לא צריך (למשל הכרטיס נסגר)" style="background:none;border:none;color:var(--t3);cursor:pointer;font-size:12px">✕</button></div>`).join('')}
+    <button onclick="openStatementImport()" class="btnsave" style="padding:7px 16px;font-size:12.5px;margin-top:4px">📄 להעלות עכשיו</button>
+  </div>`;
+}
 function renderBudgetDups(){
   const el=document.getElementById('budget-dup-notice');if(!el)return;
   const m=curBudget(),d=budgetFindDups(m),short=budgetShortRows(m);
-  const shortHtml=short.length?`<div class="card" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.06)">
+  const pre=_bMissHtml(m)+_bCrossDupHtml(m); // (beta, v=226)
+  const shortHtml=pre+(short.length?`<div class="card" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.06)">
     <div style="font-size:13.5px;font-weight:800;color:#fca5a5;margin-bottom:4px">⚠️ ${short.length} שורות נמוכות מסכום העסקאות שבתוכן</div>
     <div style="font-size:12.5px;color:var(--t2);line-height:1.7;margin-bottom:6px">${short.map(x=>`"${esc(x.name)}": רשום ${iln(fmt(x.now))}, אבל העסקאות בתוכה מסתכמות ב־${iln(fmt(x.listed))}`).join('<br>')}</div>
     <button onclick="budgetRestoreFromTx()" class="btnsave" style="padding:7px 16px;font-size:12.5px">החזר את הסכומים לפי העסקאות ✓</button>
-  </div>`:'';
+  </div>`:'');
   if(!d.length){el.innerHTML=shortHtml;return;}
   const out=d.filter(x=>!/^(income|bizIncome|oneoffInc)\|/.test(x.k)).reduce((s,x)=>s+x.a,0),inn=d.reduce((s,x)=>s+x.a,0)-out;
   el.innerHTML=`<div class="card" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.06)">

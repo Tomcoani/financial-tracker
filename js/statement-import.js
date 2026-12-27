@@ -840,16 +840,20 @@ function household(){
     bases.forEach((b,i)=>{if(!b)return;[ws[i-1],ws[i+1]].forEach(n=>{if(!n||hhBase(n,_hh.first)||n.length<2||/\d/.test(n)||HH_GENERIC.test(n))return;_hh.sur.add(n);});});};
   accs.forEach(a=>Object.values(budgetAccMonths(a.id)||{}).forEach(m=>(m.tx||[]).forEach(x=>{if(/^עו"ש/.test(x.s||''))learn(x.n);})));
   (SI.files||[]).forEach(f=>(f.txns||[]).forEach(t=>{if(t.bank)learn(t.merchant);}));
-  // the user's own name from the settings ("תום אני") gives a surname too
-  const dn=hhWords(((D&&D.settings)||{}).displayName);
-  if(dn.some(w=>_hh.first.has(w)))dn.forEach(w=>{if(!_hh.first.has(w)&&w.length>=2&&!HH_GENERIC.test(w))_hh.sur.add(w);});
+  // nothing learned yet: the user's own name from the settings ("תום אני") gives a surname
+  if(!_hh.sur.size){const dn=hhWords(((D&&D.settings)||{}).displayName);
+    const i=dn.findIndex(w=>_hh.first.has(w));if(i>=0)[dn[i-1],dn[i+1]].forEach(w=>{if(w&&w.length>=2&&!_hh.first.has(w)&&!HH_GENERIC.test(w))_hh.sur.add(w);});}
   return _hh;
 }
+// The member whose own account is open ("תום אישי" → תום); the joint account has none.
+// A line naming only the open account's owner is left alone: it's often their salary from their own
+// company ("אני תום" ₪15,000) or their own other account — what counts is the OTHER partner, or both.
 function isHousehold(txt){
   const hh=household();if(!hh.first.size)return false;
   const ws=hhWords(txt),bases=ws.map(w=>hhBase(w,hh.first));
   if(new Set(bases.filter(Boolean)).size>=2)return true;
-  return bases.some((b,i)=>b&&[ws[i-1],ws[i+1]].some(n=>n&&(hh.sur.has(n)||hh.sur.has(n.slice(1)))));
+  const owner=hhWords(budgetAccName(D.budgetActiveAcc)).find(w=>hh.first.has(w))||'';
+  return bases.some((b,i)=>b&&b!==owner&&[ws[i-1],ws[i+1]].some(n=>n&&(hh.sur.has(n)||hh.sur.has(n.slice(1)))));
 }
 function bankKind(t){
   const txt=t.merchant+' '+t.opType;
@@ -863,6 +867,19 @@ function bankKind(t){
   if(typeof isBeta==='function'&&isBeta()&&isHousehold(t.merchant))return 'own'; // to / from the partner's or the joint account (BETA v=225)
   return t.income?'income':'expense';
 }
+// BETA (Tom, 2026-12-27, v=226): more businesses, taken from what clients filed by hand after an
+// upload (chains and kinds of business only — never a person's name). Checked together with DICT.
+const DICT_X={
+  super:['am:pm','am pm','אי אם פי אם','איי אם פי אם','ניצת הדובדבן','דרגסטור','פיצוצי','תוצרת חקלאית'],
+  food:['אבולעפיה','בנץ ברדרס','רולדין','מייזון קייזר','קופי טיים','אילנס','אוטלו','ווק ריפבלק','דר פיתה','בבקה','גללוצי','גרציאני','מרלן מלכי','גלידות','גלידת','כנאפה','ביסטרו','ביר גארדן','ביר בזאר','מקדולנדס','מוזיאון','קופת כרטיסים','נאייקס','פיצוחי','lava pasta'],
+  bills:['ועד הבית','ועד בית','פז גז','איתוראן'],
+  transport:['דרך ארץ','dott','חניוני'],
+  kids:['הטכניון'],
+  pets:['לחתול ולכלב','עולם החי','אקווריום','פט נט'],
+  shopping:['סקארה','פליינג טייגר','flying tiger','היינמן','זוהרה','הכל לבנין','משתלת','משתלה','פרחי','עיצוב שיער','גבות','giveback','topcash','תו נטען','טעינות חבר','צילום מסמכים','tk maxx','uniqlo','marks&spencer'],
+  subs:['קרוספיט','crossfit','fitness','league pass'],
+  travel:['airalo','getyourguide','todaytix','tfl travel','national express','metro de','globalblue','פספורטכארד','passportcard','רשות הטבע והגנים']
+};
 function guessCat(t){
   // to investments → its own section; back from investments (money coming in) isn't income → skip
   if(t.kind==='invest')return t.income?'skip':'invest';
@@ -870,7 +887,8 @@ function guessCat(t){
   if(t.income)return 'income';
   const nm=normTxt(t.merchant),words=nm.split(' ');
   let best=null,bl=0;
-  for(const [cat,kws] of Object.entries(DICT))for(const kw of kws){
+  const dicts=Object.entries(DICT).concat(typeof isBeta==='function'&&isBeta()?Object.entries(DICT_X):[]);
+  for(const [cat,kws] of dicts)for(const kw of kws){
     const k=normTxt(kw);
     if((k.length<=3?words.includes(k):nm.includes(k))&&k.length>bl){best=cat;bl=k.length;}
   }
