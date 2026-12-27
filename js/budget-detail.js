@@ -761,7 +761,7 @@ function budgetMergeRows(fromEnc,toEnc){ // kept for one pair
 // transactions in both — the "all accounts" view counts them twice. A copy is the same date, amount,
 // source (card / bank label) and name. It's offered for removal in the account it does NOT belong
 // to: a card's account (D.budgetCardOwner), otherwise the account holding most of that source.
-const bXDupOn=()=>typeof isBeta==='function'&&isBeta();
+const bXDupOn=()=>true; // released to everyone (Tom, 2026-12-27, v=227)
 const _bXNm=s=>String(s||'').split(' · ')[0].replace(/\s+/g,' ').trim().toLowerCase();
 const _bXKey=x=>x.d+'|'+Math.round(Math.abs(x.a)*100)+'|'+(x.s||'')+'|'+_bXNm(x.n);
 function _bSrcOwner(s){

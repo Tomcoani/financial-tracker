@@ -824,7 +824,7 @@ function ownNameTokens(){
 // members together, next to a first name ("תום אני ושרון שחר" → אני, שחר). A line is the household's
 // when it names two members, or one member next to a known surname — "העברה מתום כהן" (a client
 // who happens to be called Tom) is not.
-const HH_GENERIC=/^(אישי|אישית|חשבון|משותף|המשותף|של|עו"?ש|בנק|בן|בת|זוג|הבית|ראשי|נוסף|חדש|העברה|העברת|מחשבון|לחשבון|ביט|פייבוקס|הוראת|קבע|זיכוי|חיוב|מאת|עבור|אל|bit|paybox)$/i;
+const HH_GENERIC=/^(אישי|עסק|עסקי|העסק|פרטי|הוצאות|חסכון|חיסכון|אישית|חשבון|משותף|המשותף|של|עו"?ש|בנק|בן|בת|זוג|הבית|ראשי|נוסף|חדש|העברה|העברת|מחשבון|לחשבון|ביט|פייבוקס|הוראת|קבע|זיכוי|חיוב|מאת|עבור|אל|bit|paybox)$/i;
 const hhWords=s=>String(s||'').replace(/[·,.\-()\/\\|:"'״׳]+/g,' ').split(/\s+/).filter(Boolean);
 const hhBase=(w,set)=>set.has(w)?w:(/^[ולמבה]/.test(w)&&set.has(w.slice(1)))?w.slice(1):(/^(ול|ומ|מה|לה|וב)/.test(w)&&set.has(w.slice(2)))?w.slice(2):'';
 let _hh=null;
@@ -864,7 +864,7 @@ function bankKind(t){
   if(CARD_PAY_RE.test(t.merchant))return 'card';
   const own=ownNameTokens();
   if(own.length>=2&&own.every(w=>txt.includes(w)))return 'own';
-  if(typeof isBeta==='function'&&isBeta()&&isHousehold(t.merchant))return 'own'; // to / from the partner's or the joint account (BETA v=225)
+  if(isHousehold(t.merchant))return 'own'; // to / from the partner's or the joint account (v=225; released to everyone, Tom 2026-12-27, v=227)
   return t.income?'income':'expense';
 }
 // BETA (Tom, 2026-12-27, v=226): more businesses, taken from what clients filed by hand after an
@@ -887,7 +887,7 @@ function guessCat(t){
   if(t.income)return 'income';
   const nm=normTxt(t.merchant),words=nm.split(' ');
   let best=null,bl=0;
-  const dicts=Object.entries(DICT).concat(typeof isBeta==='function'&&isBeta()?Object.entries(DICT_X):[]);
+  const dicts=Object.entries(DICT).concat(Object.entries(DICT_X)); // DICT_X released to everyone (Tom, 2026-12-27, v=227)
   for(const [cat,kws] of dicts)for(const kw of kws){
     const k=normTxt(kw);
     if((k.length<=3?words.includes(k):nm.includes(k))&&k.length>bl){best=cat;bl=k.length;}
