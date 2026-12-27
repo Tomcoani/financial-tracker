@@ -75,7 +75,7 @@ function _mtState(){
 // "it looks like a lot of steps and complicated": no intro page, no 5-step bar, no ✍️/🤖 texts —
 // three tasks with their status and one button each, then the savings and "סגרתי". The budget-page
 // card (openMonthClose in month-close.js) opens this same screen.
-const mtSimpleOn=()=>isBeta();
+const mtSimpleOn=()=>true; // released to everyone (Tom, 2026-12-28, v=230)
 function _mtSimpleHtml(s){
   const m=esc(mcShortName(s.k));
   const task=(n,done,title,status,btns)=>`<div class="mt-task" style="background:var(--s2);border:1px solid ${done?'rgba(16,185,129,.35)':'var(--border)'};border-radius:12px;padding:12px 14px;margin-bottom:8px">

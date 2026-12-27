@@ -84,7 +84,7 @@ const PEN_FEE_TARGETS={keren:{dep:[0,1],acc:[0.6,0.8]},gemel:{dep:[0,1],acc:[0.5
 function penFeeTargets(fk){return PEN_FEE_TARGETS[fk];}
 // BETA (Tom, 2026-12-18): a keren hishtalmut has no deposit fee — the field is replaced by a line saying so
 // (a value typed there before stays saved, just not shown)
-function penKerenNoDepOn(){return typeof isBeta==='function'&&isBeta();}
+function penKerenNoDepOn(){return true;} // released to everyone (Tom, 2026-12-28, v=230)
 function penFeeKind(p){
   const n=p.name||'';
   if(n.includes('השתלמות'))return 'keren';
