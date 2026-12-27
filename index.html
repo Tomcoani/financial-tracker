@@ -42,8 +42,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=228">
-<link rel="stylesheet" href="styles/lessons.css?v=228">
+<link rel="stylesheet" href="styles/main.css?v=229">
+<link rel="stylesheet" href="styles/lessons.css?v=229">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -79,7 +79,7 @@
     <div class="aerr" id="aerr"></div>
     <div id="lf">
       <div class="fg"><label>אימייל</label><input id="lu" type="email" placeholder="your@email.com"/></div>
-      <div class="fg"><label>סיסמה</label><input id="lp" type="password" placeholder="הכנס סיסמה"/></div>
+      <div class="fg"><label>סיסמה</label><div class="pwwrap"><input id="lp" type="password" placeholder="הכנס סיסמה"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=document.getElementById('lp'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
       <button class="btnmain" onclick="doLogin()">כניסה →</button>
       <button type="button" onclick="doForgotPassword()" style="width:100%;background:transparent;border:none;
         color:var(--t2);font-family:var(--font);font-size:13px;cursor:pointer;margin-top:10px;
@@ -88,7 +88,7 @@
     <div id="rf" style="display:none">
       <div class="fg"><label>שם מלא</label><input id="rn" placeholder="ישראל ישראלי"/></div>
       <div class="fg"><label>אימייל</label><input id="ru" type="email" placeholder="your@email.com"/></div>
-      <div class="fg"><label>סיסמה</label><input id="rp" type="password" placeholder="לפחות 8 תווים"/></div>
+      <div class="fg"><label>סיסמה</label><div class="pwwrap"><input id="rp" type="password" placeholder="לפחות 8 תווים"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=document.getElementById('rp'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
       <button class="btnmain" onclick="doReg()">יצירת חשבון →</button>
     </div>
     <div class="auth-note">הנתונים שלך מוצפנים ומאובטחים על שרתי Google</div>
@@ -958,26 +958,26 @@
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
      Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=228"></script>
-<script defer src="js/cashflow-goals.js?v=228"></script>
-<script defer src="js/pension.js?v=228"></script>
-<script defer src="js/networth.js?v=228"></script>
-<script defer src="js/portfolio.js?v=228"></script>
-<script defer src="js/dashboard.js?v=228"></script>
-<script defer src="js/settings.js?v=228"></script>
-<script defer src="js/admin.js?v=228"></script>
-<script defer src="js/misc.js?v=228"></script>
-<script defer src="js/budget.js?v=228"></script>
-<script defer src="js/budget-detail.js?v=228"></script>
-<script defer src="js/budget-accounts.js?v=228"></script>
-<script defer src="js/budget-period.js?v=228"></script>
-<script defer src="js/month-close.js?v=228"></script>
-<script defer src="js/half-year.js?v=228"></script>
-<script defer src="js/today.js?v=228"></script>
-<script defer src="js/card-month.js?v=228"></script>
-<script defer src="js/help-center.js?v=228"></script>
-<script defer src="js/statement-import.js?v=228"></script>
-<script defer src="js/lessons.js?v=228"></script>
-<script defer src="js/course-tools.js?v=228"></script>
+<script defer src="js/core.js?v=229"></script>
+<script defer src="js/cashflow-goals.js?v=229"></script>
+<script defer src="js/pension.js?v=229"></script>
+<script defer src="js/networth.js?v=229"></script>
+<script defer src="js/portfolio.js?v=229"></script>
+<script defer src="js/dashboard.js?v=229"></script>
+<script defer src="js/settings.js?v=229"></script>
+<script defer src="js/admin.js?v=229"></script>
+<script defer src="js/misc.js?v=229"></script>
+<script defer src="js/budget.js?v=229"></script>
+<script defer src="js/budget-detail.js?v=229"></script>
+<script defer src="js/budget-accounts.js?v=229"></script>
+<script defer src="js/budget-period.js?v=229"></script>
+<script defer src="js/month-close.js?v=229"></script>
+<script defer src="js/half-year.js?v=229"></script>
+<script defer src="js/today.js?v=229"></script>
+<script defer src="js/card-month.js?v=229"></script>
+<script defer src="js/help-center.js?v=229"></script>
+<script defer src="js/statement-import.js?v=229"></script>
+<script defer src="js/lessons.js?v=229"></script>
+<script defer src="js/course-tools.js?v=229"></script>
 </body>
 </html>
