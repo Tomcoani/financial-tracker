@@ -862,6 +862,8 @@ function bankKind(t){
   if(!secTax&&(/ניירות ערך/.test(t.opType)||BROKER_RE.test(t.merchant)))return 'invest';
   // card bills — and card credits coming back into the account (refunds already in the statement)
   if(CARD_PAY_RE.test(t.merchant))return 'card';
+  // a card credit back to the account ("זיכוי לכרטיס ויזה 9654") isn't income: it's on the card statement (BETA v=228)
+  if(typeof isBeta==='function'&&isBeta()&&/זיכוי ל?כרטיס/.test(t.merchant))return 'card';
   const own=ownNameTokens();
   if(own.length>=2&&own.every(w=>txt.includes(w)))return 'own';
   if(isHousehold(t.merchant))return 'own'; // to / from the partner's or the joint account (v=225; released to everyone, Tom 2026-12-27, v=227)
