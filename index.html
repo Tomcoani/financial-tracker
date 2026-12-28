@@ -42,8 +42,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=232">
-<link rel="stylesheet" href="styles/lessons.css?v=232">
+<link rel="stylesheet" href="styles/main.css?v=233">
+<link rel="stylesheet" href="styles/lessons.css?v=233">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -649,11 +649,11 @@
         <div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border)">
           <div style="font-size:13px;font-weight:700;color:var(--white);margin-bottom:12px;text-align:right">שינוי סיסמה</div>
           <div class="settings-row">
-            <div class="sf"><label>סיסמה נוכחית</label><input id="sec-cur-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"/></div>
+            <div class="sf"><label>סיסמה נוכחית</label><div class="pwwrap-s"><input id="sec-cur-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=this.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
           </div>
           <div class="settings-row">
-            <div class="sf"><label>סיסמה חדשה</label><input id="sec-new-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="new-password"/></div>
-            <div class="sf"><label>אימות סיסמה חדשה</label><input id="sec-conf-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="new-password"/></div>
+            <div class="sf"><label>סיסמה חדשה</label><div class="pwwrap-s"><input id="sec-new-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="new-password"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=this.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
+            <div class="sf"><label>אימות סיסמה חדשה</label><div class="pwwrap-s"><input id="sec-conf-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="new-password"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=this.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
           </div>
           <button class="btnsave" onclick="userChangePassword()" style="margin-top:8px">עדכן סיסמה</button>
           <div id="sec-pass-status" style="font-size:12px;margin-top:8px;text-align:right;display:none"></div>
@@ -664,7 +664,7 @@
           <div style="font-size:13px;font-weight:700;color:var(--white);margin-bottom:12px;text-align:right">שינוי מייל כניסה</div>
           <div class="settings-row">
             <div class="sf"><label>מייל חדש</label><input id="sec-new-email" type="email" placeholder="new@email.com" dir="ltr" autocomplete="email"/></div>
-            <div class="sf"><label>סיסמה לאימות</label><input id="sec-email-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"/></div>
+            <div class="sf"><label>סיסמה לאימות</label><div class="pwwrap-s"><input id="sec-email-pass" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"/><button type="button" class="pweye" aria-label="הצג סיסמה" title="הצג סיסמה" onclick="const i=this.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁';this.title=this.ariaLabel=s?'הסתר סיסמה':'הצג סיסמה'">👁</button></div></div>
           </div>
           <button class="btnsave" onclick="userChangeEmail()" style="margin-top:8px">עדכן מייל</button>
           <div id="sec-email-status" style="font-size:12px;margin-top:8px;text-align:right;display:none"></div>
@@ -958,26 +958,26 @@
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
      Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=232"></script>
-<script defer src="js/cashflow-goals.js?v=232"></script>
-<script defer src="js/pension.js?v=232"></script>
-<script defer src="js/networth.js?v=232"></script>
-<script defer src="js/portfolio.js?v=232"></script>
-<script defer src="js/dashboard.js?v=232"></script>
-<script defer src="js/settings.js?v=232"></script>
-<script defer src="js/admin.js?v=232"></script>
-<script defer src="js/misc.js?v=232"></script>
-<script defer src="js/budget.js?v=232"></script>
-<script defer src="js/budget-detail.js?v=232"></script>
-<script defer src="js/budget-accounts.js?v=232"></script>
-<script defer src="js/budget-period.js?v=232"></script>
-<script defer src="js/month-close.js?v=232"></script>
-<script defer src="js/half-year.js?v=232"></script>
-<script defer src="js/today.js?v=232"></script>
-<script defer src="js/card-month.js?v=232"></script>
-<script defer src="js/help-center.js?v=232"></script>
-<script defer src="js/statement-import.js?v=232"></script>
-<script defer src="js/lessons.js?v=232"></script>
-<script defer src="js/course-tools.js?v=232"></script>
+<script defer src="js/core.js?v=233"></script>
+<script defer src="js/cashflow-goals.js?v=233"></script>
+<script defer src="js/pension.js?v=233"></script>
+<script defer src="js/networth.js?v=233"></script>
+<script defer src="js/portfolio.js?v=233"></script>
+<script defer src="js/dashboard.js?v=233"></script>
+<script defer src="js/settings.js?v=233"></script>
+<script defer src="js/admin.js?v=233"></script>
+<script defer src="js/misc.js?v=233"></script>
+<script defer src="js/budget.js?v=233"></script>
+<script defer src="js/budget-detail.js?v=233"></script>
+<script defer src="js/budget-accounts.js?v=233"></script>
+<script defer src="js/budget-period.js?v=233"></script>
+<script defer src="js/month-close.js?v=233"></script>
+<script defer src="js/half-year.js?v=233"></script>
+<script defer src="js/today.js?v=233"></script>
+<script defer src="js/card-month.js?v=233"></script>
+<script defer src="js/help-center.js?v=233"></script>
+<script defer src="js/statement-import.js?v=233"></script>
+<script defer src="js/lessons.js?v=233"></script>
+<script defer src="js/course-tools.js?v=233"></script>
 </body>
 </html>

@@ -272,6 +272,7 @@ function goToTab(id){
 function renderSettings(){
   if(!D.settings)D.settings={displayName:'',email:'',age:'',freq:'30',gender:'male'};
   if(typeof loadRemindersSwitch==='function')loadRemindersSwitch(); // automatic reminders on / off (month-close.js)
+  document.body.classList.toggle('pw-beta',isBeta()); // show/hide password buttons in settings (beta, v=233)
   const s=D.settings;
   ['set-name','set-age','set-email','set-freq','set-phone'].forEach(id=>{
     const el=document.getElementById(id);
