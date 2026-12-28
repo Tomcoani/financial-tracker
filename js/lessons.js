@@ -60,7 +60,8 @@ async function lsnLoadEnt(){
     // No doc = not a client in the course in Notion (an older graduate, or someone who joined the system
     // another way) → all 6 summaries + the full app (Tom, 2026-11-18). Only clients in the course before
     // meeting 6 are limited. Firestore rules allow reading lessons/{n} when there's no entitlements doc.
-    _lsnEnt=d?{maxLesson:Math.max(0,Math.min(6,parseInt(d.maxLesson,10)||0)),graduate:d.graduate!==false,budgetOnly:d.budgetOnly===true}
+    _lsnEnt=d?{maxLesson:Math.max(0,Math.min(6,parseInt(d.maxLesson,10)||0)),graduate:d.graduate!==false,budgetOnly:d.budgetOnly===true,
+               lessons:Array.isArray(d.lessons)?d.lessons.map(Number).filter(n=>n>=1&&n<=6):null}
              :{maxLesson:6,graduate:null};
   }catch(e){_lsnEnt={maxLesson:0,graduate:null,err:true};} // couldn't read → no summaries card, full app as before
   return _lsnEnt;
@@ -80,8 +81,10 @@ async function lsnApplyMode(){
   return false;
 }
 // "התנהלות חודשית" only (Tom, 2026-12-28, v=231): an account the admin marks with entitlements/{email}
-// {budgetOnly:true} (set in Firestore, never in this public code) sees just that one tab.
+// {budgetOnly:true} (set in Firestore, never in this public code) sees just that tab + "הגדרות" (v=232).
+// {lessons:[3,4,5]} on the same doc also opens those summaries (in "כלים", without the calculators).
 function lsnBudgetOnly(){return _lsnOnly&&!!_lsnEnt&&_lsnEnt.budgetOnly===true;}
+function lsnBOLessons(){return lsnBudgetOnly()&&Array.isArray(_lsnEnt.lessons)?_lsnEnt.lessons:[];}
 // The tab a limited account lands on (and is sent back to from any other tab)
 function lsnHomeTab(){return lsnBudgetOnly()?'budget':'links';}
 // "Before lesson 6": still in the course AND fewer than 6 summaries open. Reaching meeting 6 (or being marked
@@ -94,10 +97,11 @@ function lsnSetOnly(on){
   _lsnGoalsOk=_lsnOnly&&!!_lsnEnt&&lsnVisibleMax(_lsnEnt.maxLesson)>=1; // in a preview: the previewed meeting
   document.body.classList.toggle('lsn-goals',_lsnGoalsOk);
   document.body.classList.toggle('lsn-budget',lsnBudgetOnly());
+  document.body.classList.toggle('lsn-bo-lsn',lsnBOLessons().length>0);
 }
 // Tabs a client in the course may open: "כלים", the summary view inside it, and after meeting 1 also
 // "מטרות" and "התנהלות חודשית" (Tom, 2026-11-18).
-function lsnAllowedTab(id){if(lsnBudgetOnly())return id==='budget';return id==='links'||id==='lessons'||((id==='goals'||id==='budget')&&_lsnGoalsOk);}
+function lsnAllowedTab(id){if(lsnBudgetOnly())return id==='budget'||id==='settings'||((id==='links'||id==='lessons')&&lsnBOLessons().length>0);return id==='links'||id==='lessons'||((id==='goals'||id==='budget')&&_lsnGoalsOk);}
 // What is shown as unlocked. The admin (and the practice user) can preview as a client with N lessons.
 function lsnVisibleMax(max){return lsnCanPreview()&&_lsnPreview!==null?_lsnPreview:max;}
 
@@ -123,6 +127,17 @@ async function renderToolsLessons(){
   const admin=lsnIsAdmin();
   // everyone sees the card (2026-11-18), unless the entitlement couldn't be read at all
   if(e.err&&!admin){el.innerHTML='';return;}
+  // a budget-only account with chosen summaries: just those, no course texts or course tools
+  const bo=lsnBOLessons();
+  if(lsnBudgetOnly()){
+    el.innerHTML=bo.length?`<div class="card card-teal">
+        <div class="ch-title">סיכומי מפגשים</div>
+        <div class="ch-hint">אפשר לחזור לכל סיכום בכל זמן.</div>
+        <div class="lsn-list">${LESSONS.filter(l=>bo.includes(l.n)).map(l=>`<div class="lsn-card" onclick="lsnOpen(${l.n})">
+          <div class="no">מפגש ${String(l.n).padStart(2,'0')}</div><div class="tt">${l.title}</div><div class="ds">${l.ds}</div></div>`).join('')}</div>
+      </div>`:'';
+    return;
+  }
 
   const vis=lsnVisibleMax(e.maxLesson);
   const hint=vis>=6?'כל החומר מהתוכנית במקום אחד. אפשר לחזור לכל סיכום בכל זמן.'
@@ -166,6 +181,8 @@ async function lsnShow(n){
   const el=document.getElementById('lsn-root');if(!el)return;
   _lsnOpen=n;
   const meta=LESSONS.find(l=>l.n===n)||{title:''};
+  const bo=lsnBudgetOnly()?lsnBOLessons():null; // a budget-only account: only its chosen summaries
+  if(bo&&!bo.includes(n)){lsnMsg(n,'🔒 הסיכום הזה לא פתוח עבורך.');return;}
   el.innerHTML=`<div class="card"><div class="ch-hint" style="margin:0">טוען את מפגש ${n}…</div></div>`;
   let d=_lsnCache[n];
   if(!d){
@@ -177,8 +194,9 @@ async function lsnShow(n){
   }
   if(_lsnOpen!==n)return; // the user moved on while loading
   const max=lsnVisibleMax(await lsnLoadMax());
-  const prev=n>1?`<button class="btnout" onclick="lsnShow(${n-1})">→ מפגש ${n-1}</button>`:'<span></span>';
-  const next=n<6&&n+1<=max?`<button class="btnsave" onclick="lsnShow(${n+1})">מפגש ${n+1} ←</button>`:'<span></span>';
+  const pn=bo?bo.filter(k=>k<n).pop():(n>1?n-1:0), nn=bo?bo.filter(k=>k>n)[0]:(n<6&&n+1<=max?n+1:0);
+  const prev=pn?`<button class="btnout" onclick="lsnShow(${pn})">→ מפגש ${pn}</button>`:'<span></span>';
+  const next=nn?`<button class="btnsave" onclick="lsnShow(${nn})">מפגש ${nn} ←</button>`:'<span></span>';
   el.innerHTML=`<div class="lsn-bar">
       <button class="btnout" onclick="lsnBack()">→ חזרה לכלים</button>
       <span style="font-size:13px;color:var(--t3)">מפגש ${n} מתוך 6 · ${d.title||meta.title}</span>
