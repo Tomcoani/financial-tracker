@@ -292,7 +292,8 @@ auth.onAuthStateChanged(async user=>{
     renderAll();
     // Clients still in the course open straight into "כלים" (their summaries) — no dashboard, tour or reminders.
     if(typeof lsnApplyMode==='function'&&await lsnApplyMode()){
-      goTo('links',document.getElementById('nav-links'));
+      const home=typeof lsnHomeTab==='function'?lsnHomeTab():'links'; // budget-only accounts open in "התנהלות חודשית"
+      goTo(home,document.getElementById('nav-'+home));
       startIdleWatch();
       if(typeof lsnDeepOpen==='function')lsnDeepOpen(); // ?lesson=N link from WhatsApp
       return;
@@ -563,7 +564,7 @@ function collectAll(){
 let _lastTab='';
 function goTo(id,btn){
   // A client still in the course sees only the lesson summaries (js/lessons.js) — every other tab leads there.
-  if(typeof _lsnOnly!=='undefined'&&_lsnOnly&&!(typeof lsnAllowedTab==='function'&&lsnAllowedTab(id))){id='links';btn=document.getElementById('nav-links')||btn;}
+  if(typeof _lsnOnly!=='undefined'&&_lsnOnly&&!(typeof lsnAllowedTab==='function'&&lsnAllowedTab(id))){id=typeof lsnHomeTab==='function'?lsnHomeTab():'links';btn=document.getElementById('nav-'+id)||btn;}
   const _leaving=_lastTab;
   if(_lastTab&&_lastTab!==id)flushSave(); // persist edits from the tab we're leaving
   if(_leaving==='nw'&&id!=='nw'&&typeof maybeShowNWComplete==='function')maybeShowNWComplete(); // nudge if NW rows left empty

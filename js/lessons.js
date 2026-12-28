@@ -60,7 +60,7 @@ async function lsnLoadEnt(){
     // No doc = not a client in the course in Notion (an older graduate, or someone who joined the system
     // another way) → all 6 summaries + the full app (Tom, 2026-11-18). Only clients in the course before
     // meeting 6 are limited. Firestore rules allow reading lessons/{n} when there's no entitlements doc.
-    _lsnEnt=d?{maxLesson:Math.max(0,Math.min(6,parseInt(d.maxLesson,10)||0)),graduate:d.graduate!==false}
+    _lsnEnt=d?{maxLesson:Math.max(0,Math.min(6,parseInt(d.maxLesson,10)||0)),graduate:d.graduate!==false,budgetOnly:d.budgetOnly===true}
              :{maxLesson:6,graduate:null};
   }catch(e){_lsnEnt={maxLesson:0,graduate:null,err:true};} // couldn't read → no summaries card, full app as before
   return _lsnEnt;
@@ -75,9 +75,15 @@ async function lsnApplyMode(){
   lsnSetOnly(false);
   if(!lessonsEnabled()||lsnIsAdmin())return false; // never the admin
   const e=await lsnLoadEnt();
+  if(e.budgetOnly){lsnSetOnly(true);return true;}
   if(lsnIsLimited(e)){lsnSetOnly(true);return true;}
   return false;
 }
+// "התנהלות חודשית" only (Tom, 2026-12-28, v=231): an account the admin marks with entitlements/{email}
+// {budgetOnly:true} (set in Firestore, never in this public code) sees just that one tab.
+function lsnBudgetOnly(){return _lsnOnly&&!!_lsnEnt&&_lsnEnt.budgetOnly===true;}
+// The tab a limited account lands on (and is sent back to from any other tab)
+function lsnHomeTab(){return lsnBudgetOnly()?'budget':'links';}
 // "Before lesson 6": still in the course AND fewer than 6 summaries open. Reaching meeting 6 (or being marked
 // Done in Notion) opens the whole app — so a client never stays stuck after finishing.
 function lsnIsLimited(e){return !!e&&e.graduate===false&&e.maxLesson<6;}
@@ -87,10 +93,11 @@ function lsnSetOnly(on){
   // After meeting 1 the "מטרות" tab opens too, for the goals homework (Tom, 2026-11-12).
   _lsnGoalsOk=_lsnOnly&&!!_lsnEnt&&lsnVisibleMax(_lsnEnt.maxLesson)>=1; // in a preview: the previewed meeting
   document.body.classList.toggle('lsn-goals',_lsnGoalsOk);
+  document.body.classList.toggle('lsn-budget',lsnBudgetOnly());
 }
 // Tabs a client in the course may open: "כלים", the summary view inside it, and after meeting 1 also
 // "מטרות" and "התנהלות חודשית" (Tom, 2026-11-18).
-function lsnAllowedTab(id){return id==='links'||id==='lessons'||((id==='goals'||id==='budget')&&_lsnGoalsOk);}
+function lsnAllowedTab(id){if(lsnBudgetOnly())return id==='budget';return id==='links'||id==='lessons'||((id==='goals'||id==='budget')&&_lsnGoalsOk);}
 // What is shown as unlocked. The admin (and the practice user) can preview as a client with N lessons.
 function lsnVisibleMax(max){return lsnCanPreview()&&_lsnPreview!==null?_lsnPreview:max;}
 
@@ -260,7 +267,7 @@ async function renderAdminLessons(){
     usersSnap.forEach(d=>{const x=d.data()||{};const em=String(x.email||'').toLowerCase().trim();
       if(em)acc[em]={name:x.displayName||'',lastLogin:x.lastLogin||null};});
     const rows=[];
-    entSnap.forEach(d=>{const x=d.data()||{};
+    entSnap.forEach(d=>{const x=d.data()||{};if(x.budgetOnly===true)return; // budget-only accounts aren't in the course
       rows.push({email:d.id,max:Math.max(0,Math.min(6,parseInt(x.maxLesson,10)||0)),grad:x.graduate!==false,upd:x.updatedAt||'',a:acc[d.id]||null});});
     const limited=r=>lsnIsLimited({graduate:r.grad,maxLesson:r.max});
     const inProc=rows.filter(limited).sort((a,b)=>b.max-a.max||a.email.localeCompare(b.email));
