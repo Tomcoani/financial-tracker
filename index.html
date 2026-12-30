@@ -957,26 +957,25 @@
 <div class="toast" id="toast">נשמר ☁️</div>
 
 <!-- Load order matters: plain scripts sharing globals, split from the old app.js.
-     Bump ?v= on every JS change so browsers never pair fresh HTML with cached JS. -->
-<script defer src="js/core.js?v=235"></script>
+     Each file has its own ?v= (v=236): bump ONLY the files that changed, so clients re-download
+     just those. admin.js and statement-import.js load on demand — their numbers are LAZY_V in core.js. -->
+<script defer src="js/core.js?v=236"></script>
 <script defer src="js/cashflow-goals.js?v=235"></script>
 <script defer src="js/pension.js?v=235"></script>
 <script defer src="js/networth.js?v=235"></script>
 <script defer src="js/portfolio.js?v=235"></script>
 <script defer src="js/dashboard.js?v=235"></script>
 <script defer src="js/settings.js?v=235"></script>
-<script defer src="js/admin.js?v=235"></script>
 <script defer src="js/misc.js?v=235"></script>
 <script defer src="js/budget.js?v=235"></script>
 <script defer src="js/budget-detail.js?v=235"></script>
 <script defer src="js/budget-accounts.js?v=235"></script>
 <script defer src="js/budget-period.js?v=235"></script>
-<script defer src="js/month-close.js?v=235"></script>
+<script defer src="js/month-close.js?v=236"></script>
 <script defer src="js/half-year.js?v=235"></script>
 <script defer src="js/today.js?v=235"></script>
 <script defer src="js/card-month.js?v=235"></script>
 <script defer src="js/help-center.js?v=235"></script>
-<script defer src="js/statement-import.js?v=235"></script>
 <script defer src="js/lessons.js?v=235"></script>
 <script defer src="js/course-tools.js?v=235"></script>
 </body>

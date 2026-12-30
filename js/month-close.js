@@ -117,7 +117,7 @@ function mcGoBudget(k,upload){
   if(D.budgetView==='all')D.budgetView='';
   goTo('budget',document.getElementById('nav-budget'));
   if(typeof renderBudget==='function')renderBudget();
-  if(upload&&window.SIX)setTimeout(()=>SIX.open(),150);
+  if(upload)setTimeout(()=>openStatementImport(),150); // loads the importer if it isn't yet (core.js loadLazy)
 }
 function mcSetCloseDay(v){D.settings=D.settings||{};D.settings.closeDay=String(v);markDirty();mcSyncSummary();renderMonthClose();renderMonthCloseBanners();}
 function mcCloseMonth(k){

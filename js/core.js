@@ -105,6 +105,40 @@ function isBetaDevice(){
 // BETA (Tom, 2026-12-06, v=194, security review): one login error for a wrong email OR password
 // (separate ones told an attacker which emails are registered) + 8-char minimum password
 const secLoginOn=()=>isBetaDevice();
+// ── Files loaded only when needed (v=236, faster start): not in index.html's script list ──
+// The admin screen (admin only) and the statement importer load a moment after the app is up,
+// or right away when opened. Bump a file's number here when that file changes.
+const LAZY_V={'statement-import':'236','admin':'236'};
+const _lazy={};
+function loadLazy(n){
+  if(!_lazy[n])_lazy[n]=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src='js/'+n+'.js?v='+LAZY_V[n];
+    s.onload=()=>res();s.onerror=()=>{delete _lazy[n];s.remove();rej(new Error(n));};
+    document.head.appendChild(s);
+  });
+  return _lazy[n];
+}
+// Replaced by the importer's own once it has loaded (statement-import.js sets window.openStatementImport)
+function openStatementImport(){
+  if(window.SIX&&SIX.open)return SIX.open();
+  loadLazy('statement-import').then(()=>{if(window.SIX&&SIX.open)SIX.open();})
+    .catch(()=>showToast('לא הצלחנו לטעון את ייבוא הקבצים, בדקו את החיבור לאינטרנט ונסו שוב'));
+}
+// After the first screen is up: fetch the importer (and the admin screen for the admin) in the background.
+// The budget page then redraws once, so its automatic matching (investments, card bills) runs —
+// unless the client is typing there right now (the next redraw will do it).
+let _lazyPre=false;
+function lazyPreload(){
+  if(_lazyPre)return;_lazyPre=true;
+  setTimeout(()=>{
+    loadLazy('statement-import').then(()=>{
+      const p=document.getElementById('p-budget'),a=document.activeElement;
+      if(p&&p.classList.contains('on')&&!(a&&p.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&typeof renderBudget==='function')renderBudget();
+    }).catch(()=>{});
+    const u=typeof auth!=='undefined'&&auth.currentUser;
+    if(u&&String(u.email||'').toLowerCase()===String(ADMIN_EMAIL).toLowerCase())loadLazy('admin').catch(()=>{});
+  },1500);
+}
 // The "מה באת לעשות היום?" board (today.js) + its monthly track: released to every client on
 // 2026-11-18 (Tom). It replaces the separate home-page cards of the half-yearly update and the
 // monthly close. false = back to beta-only.
@@ -588,7 +622,7 @@ function goTo(id,btn){
     setTimeout(()=>document.querySelectorAll('#locs-transfer textarea[data-f="whereTo"]').forEach(t=>{if(typeof autoResize==='function')autoResize(t);}),0);
   }
   if(id==='settings')renderSettings();
-  if(id==='admin'){renderAdmin();if(typeof renderAdminLessons==='function')renderAdminLessons();}
+  if(id==='admin')loadLazy('admin').then(()=>{renderAdmin();if(typeof renderAdminLessons==='function')renderAdminLessons();}).catch(()=>showToast('לא הצלחנו לטעון את מסך הניהול, נסו לרענן'));
   if(id==='lessons'&&typeof renderLessons==='function')renderLessons();
   if(id==='links'&&typeof renderToolsLessons==='function')renderToolsLessons(); // graduates' summaries
   if(typeof maybeShowPageUpdate==='function')maybeShowPageUpdate(id); // one-time "what changed on this page"
@@ -625,6 +659,7 @@ function renderAll(){
   if(typeof renderCfAccBar==='function')renderCfAccBar(); // account picker (admin, several accounts)
   if(typeof renderMonthCloseBanners==='function')renderMonthCloseBanners(); // 'סגירת חודש' card (month-close.js)
   if(typeof hcRenderButton==='function')hcRenderButton(); // beta: the "? עזרה" help center (help-center.js)
+  lazyPreload(); // importer + admin screen, in the background (v=236)
   // Only render what's immediately needed
   renderSettings();
   renderDash();
