@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=235">
+<link rel="stylesheet" href="styles/main.css?v=237">
 <link rel="stylesheet" href="styles/lessons.css?v=235">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -265,7 +265,8 @@
       <!-- Non-cash-flow (one-off) income / expenses — budgetOneoffOn in budget.js -->
       <div class="card bcol bcol-closed" id="budget-oneoff-card" style="display:none;border-color:rgba(244,114,182,.3)">
         <div class="ch-title"><span style="color:#f472b6">🧾</span> בלתי תזרימי <span id="budget-oneoff-sum" style="font-size:12px;font-weight:700;color:var(--t3)"></span></div>
-        <div class="ch-hint">כסף חריג שלא שייך להתנהלות הרגילה של החודש. למשל הכנסה: החזר מס, מתנה, בונוס חריג, מכירת רכב. למשל הוצאה: קניית רכב, שיפוץ, חתונה, טיפול שיניים גדול. רושמים את זה כאן כדי שהחודש יתאים למה שקרה בפועל, אבל זה לא נכלל בחישוב של "נשאר לכם החודש", כדי שחודש חריג לא יעוות את התמונה של החודש הרגיל.</div>
+        <div class="ch-hint bud-v2-only">הכנסות והוצאות שאתם לא רוצים להתחשב בהן בתקציב, כדי שלא יגדילו לכם את ההכנסות או את ההוצאות של החודש. למשל: החזר מס, מתנה, קניית רכב או שיפוץ. הן נרשמות כאן כדי שהחודש יתאים לחשבון הבנק, אבל לא נכנסות לחישוב של כמה חסכתם.</div>
+        <div class="ch-hint bud-v2-hide">כסף חריג שלא שייך להתנהלות הרגילה של החודש. למשל הכנסה: החזר מס, מתנה, בונוס חריג, מכירת רכב. למשל הוצאה: קניית רכב, שיפוץ, חתונה, טיפול שיניים גדול. רושמים את זה כאן כדי שהחודש יתאים למה שקרה בפועל, אבל זה לא נכלל בחישוב של "נשאר לכם החודש", כדי שחודש חריג לא יעוות את התמונה של החודש הרגיל.</div>
         <div style="font-size:12.5px;font-weight:800;color:var(--teal);margin:10px 0 6px">💰 הכנסות בלתי תזרימיות</div>
         <div id="budget-oneoffInc"></div>
         <button class="btnadd" onclick="addBudgetRow('oneoffInc')" style="margin-top:8px">+ הוסף הכנסה בלתי תזרימית</button>

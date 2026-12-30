@@ -774,6 +774,10 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
 .bcol.bcol-closed>.ch-title{margin-bottom:0}
 .bcol.bcol-closed>*:not(.ch-title){display:none!important}
 .bcol-sum{font-size:14px;font-weight:800;color:var(--t2)}
+/* (beta, v=237) new wording, e.g. the "בלתי תזרימי" definition: shown instead of the old one */
+.bud-v2-only{display:none}
+body.bud-v2 .bud-v2-only{display:block}
+body.bud-v2 .bud-v2-hide{display:none!important}
 /* (beta, v=235) calmer budget page on a computer — body.bud-v2 set in budget.js renderBudget */
 @media(min-width:769px){
   /* explanations fold away: "how it works" opens on click, the small hint lines go */
