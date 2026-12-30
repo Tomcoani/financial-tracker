@@ -774,6 +774,34 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
 .bcol.bcol-closed>.ch-title{margin-bottom:0}
 .bcol.bcol-closed>*:not(.ch-title){display:none!important}
 .bcol-sum{font-size:14px;font-weight:800;color:var(--t2)}
+/* (beta, v=235) calmer budget page on a computer — body.bud-v2 set in budget.js renderBudget */
+@media(min-width:769px){
+  /* explanations fold away: "how it works" opens on click, the small hint lines go */
+  body.bud-v2 .bud-intro-tog{display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;padding:2px 0;color:var(--teal);font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;}
+  body.bud-v2 .bud-intro:not(.open) .bud-intro-txt{display:none;}
+  body.bud-v2 .bud-intro.open .bud-intro-chev{display:inline-block;transform:rotate(180deg);}
+  body.bud-v2 #budget-copy-prev-hint,body.bud-v2 #budget-card-month>div:nth-child(2){display:none!important;}
+  body.bud-v2 #budget-card-month{display:inline-block;vertical-align:middle;margin-inline-start:10px;}
+  /* the cards: closed ones two side by side and slimmer; an open one takes the full width */
+  body.bud-v2 #budget-edit-area{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;grid-auto-flow:row dense;align-items:start;}
+  body.bud-v2 #budget-edit-area>*{grid-column:1/-1;min-width:0;}
+  body.bud-v2 #budget-edit-area>.bcol.bcol-closed,
+  body.bud-v2 #budget-edit-area>#budget-period-card:not(:has(>details[open])){grid-column:auto;}
+  body.bud-v2 #budget-edit-area>.bcol.bcol-closed,
+  body.bud-v2 #budget-edit-area>#budget-period-card:not(:has(>details[open])){padding:14px 18px;margin-bottom:10px;}
+  /* order: summary, then filling the month, then looking back */
+  body.bud-v2 #budget-edit-area>:has(#budget-income){order:10}
+  body.bud-v2 #budget-edit-area>:has(#budget-needs){order:11}
+  body.bud-v2 #budget-edit-area>:has(#budget-wants){order:12}
+  body.bud-v2 #budget-edit-area>:has(#budget-invest){order:13}
+  body.bud-v2 #budget-business-card{order:14}
+  body.bud-v2 #budget-oneoff-card{order:15}
+  body.bud-v2 #budget-edit-area>:has(#budget-notes){order:16}
+  body.bud-v2 #budget-trend-card{order:20}
+  body.bud-v2 #budget-period-card{order:21}
+  body.bud-v2 #budget-bank-card{order:22}
+  body.bud-v2 #budget-profile.bcol{order:30}
+}
 /* monthly update on one screen (today.js _mtSimpleHtml, beta v=201) */
 .mt-task{display:flex;align-items:center;gap:12px;}
 .mt-task-btns{flex-shrink:0;display:flex;flex-direction:column;gap:5px;align-items:stretch;}

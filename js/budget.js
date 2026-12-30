@@ -335,8 +335,11 @@ document.addEventListener('click',e=>{
   if(!t.parentElement.classList.contains('bcol-closed')&&t.parentElement.id==='budget-trend-card'&&typeof chBudget!=='undefined'&&chBudget)chBudget.resize();
 });
 function budgetOpenCard(el){const c=el&&el.closest('.bcol');if(c)c.classList.remove('bcol-closed');}
+// (beta, v=235) calmer budget page on a computer: fewer lines, cards two side by side (styles/main.css bud-v2)
+function budV2On(){return typeof isBeta==='function'&&isBeta();}
 function renderBudget(){
   migrateBudget();
+  document.body.classList.toggle('bud-v2',budV2On());
   // Business income left in its own section while not in "separate" mode (e.g. switched before
   // modes moved it) is invisible and uncounted — bring it into the income section.
   if(!bizSeparate()){
@@ -741,6 +744,13 @@ function renderBudgetProfile(){
       </div>
     </div>`;
   }
+  // (beta, v=235) once answered, the card folds to one line that shows the answer
+  const done=(p.salaried||p.selfEmployed)&&(!p.selfEmployed||(p.bizType&&p.bizMode));
+  if(budV2On()&&done){
+    const lbl=[p.salaried?'שכיר':'',p.selfEmployed?(BIZ_TYPES[p.bizType]||'עצמאי'):''].filter(Boolean).join(' + ');
+    html=html.replace(/<div class="ch-title">[^<]*<\/div>/,`<div class="ch-title">👤 מצב תעסוקה <span class="bcol-sum">${esc(lbl)}</span></div>`);
+    if(!el.classList.contains('bcol')){el.classList.add('bcol','bcol-closed');}
+  }else el.classList.remove('bcol','bcol-closed');
   el.innerHTML=html;
 }
 // ── Business card ("💼 עסק") — shown only for self-employed ──
