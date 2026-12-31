@@ -141,7 +141,7 @@ function cfAllocationHint(){
     html+='<div style="font-size:11.5px;opacity:.85">נשאר עודף אחרי השלמת המטרות? הוא עובר לתיק ההשקעות 📈</div>';
   } else {
     html+='אין כרגע מטרות דחופות שחסר בהן כסף — הכסף הפנוי עובר לתיק ההשקעות 📈';
-    html+='<div style="font-size:11.5px;opacity:.85;margin-top:2px">תיק ההשקעות הוא "מטרה שוטפת" — אין לו סכום יעד, פשוט מפקידים אליו את מה שפנוי כל חודש.</div>';
+    html+='<div style="font-size:11.5px;opacity:.85;margin-top:2px">תיק ההשקעות הוא "מטרה שוטפת" — אין לו סכום סופי שצריך להגיע אליו, פשוט מפקידים אליו את מה שפנוי כל חודש.</div>';
   }
   if(portTotal>0)html+=`<div style="margin-top:8px">💼 בתיק ההשקעות שלך יש כרגע <strong>${fmt(portTotal)}</strong></div>`;
   html+='</div>';
@@ -260,7 +260,7 @@ function renderGoalsHzSummary(){
     <div onclick="toggleHzSummary()" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer">
       <div style="min-width:0">
         <div style="font-size:13px;font-weight:800;color:var(--white);margin-bottom:2px">📊 סיכום לפי טווחי זמן</div>
-        <div style="font-size:11px;color:var(--t3)">כמה כסף צריך בסך הכל לכל טווח (סכום היעד של המטרות)</div>
+        <div style="font-size:11px;color:var(--t3)">כמה כסף צריך בסך הכל לכל טווח</div>
       </div>
       <span id="hzsum-arrow" style="color:var(--t2);font-size:12px;font-weight:700;white-space:nowrap">▾ קבץ / פרוש</span>
     </div>
@@ -329,7 +329,7 @@ function renderPortfolioGoalCard(){
       <div style="min-width:0;flex:1">
         <div style="font-size:14px;font-weight:800;color:var(--teal)">📈 תיק השקעות — מטרה שוטפת</div>
         <div style="font-size:11.5px;color:var(--t2);margin-top:3px;line-height:1.6">
-          לתיק אין סכום יעד — הוא המקום שאליו עובר הכסף הפנוי שנשאר אחרי המטרות החשובות, כל חודש.</div>
+          לתיק אין סכום סופי שצריך להגיע אליו — הוא המקום שאליו עובר הכסף הפנוי שנשאר אחרי המטרות החשובות, כל חודש.</div>
       </div>
       ${total>0?`<div style="text-align:left;flex-shrink:0">
         <div style="font-size:18px;font-weight:800;color:var(--teal)">${fmt(total)}</div>
@@ -546,7 +546,7 @@ function toggleDone(i){// also refresh locations
     const missing=[];
     if(!gl.name||!gl.name.trim())missing.push('שם המטרה');
     if(!gl.saved||parseFloat(gl.saved)<=0)missing.push('כמה חסכת');
-    if(!gl.needed||parseFloat(gl.needed)<=0)missing.push('סכום יעד');
+    if(!gl.needed||parseFloat(gl.needed)<=0)missing.push('כמה כסף צריך למטרה סה"כ');
     if(!gl.goalLocs&&(!gl.where||!gl.where.trim()))missing.push('מאיזו השקעה הכסף נלקח');
     // h is always set (0-3), so horizon is always valid
     if(missing.length>0){
