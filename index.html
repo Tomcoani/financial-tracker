@@ -42,7 +42,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="פיננסי">
-<link rel="stylesheet" href="styles/main.css?v=238">
+<link rel="stylesheet" href="styles/main.css?v=239">
 <link rel="stylesheet" href="styles/lessons.css?v=235">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Alef:wght@400;700&display=swap" rel="stylesheet">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -212,6 +212,20 @@
           כל חודש נשמר בנפרד, כך שאפשר לחזור אחורה ולראות את ההתקדמות.
           </div>
         </div>
+        <!-- (beta, v=239) how to fill the month from a file — folded to one line, opens on click -->
+        <details class="bud-imp-help">
+          <summary>❓ איך מעלים את הקובץ?</summary>
+          <div class="bud-imp-help-txt">
+            <b>איך ממלאים את החודש מקובץ:</b>
+            <ol>
+              <li>נכנסים מהמחשב לאזור האישי באתר של חברת האשראי (כאל, מקס, ישראכרט...) ופותחים את פירוט החיובים של החודש.</li>
+              <li>מורידים את הפירוט כקובץ אקסל או PDF. אין קובץ? אפשר גם צילום מסך מהאפליקציה.</li>
+              <li>לוחצים על הכפתור למטה ובוחרים את הקובץ. אפשר כמה קבצים יחד, למשל כמה כרטיסים.</li>
+              <li>כל הוצאה נכנסת לבד לקטגוריה שלה. מה שלא זוהה מופיע ברשימה, ובוחרים לו קטגוריה פעם אחת. בחודש הבא הוא כבר יזוהה לבד.</li>
+            </ol>
+            💡 רוצים גם בדיקה מול הבנק? מעלים באותו כפתור גם את קובץ התנועות בעו"ש מאתר הבנק.
+          </div>
+        </details>
         <!-- Admin-only for now (shown in core.js after login) -->
         <button id="budget-import-btn" onclick="openStatementImport()" style="display:none;align-items:center;gap:6px;margin-top:10px;margin-inline-end:6px;background:var(--teal);border:1px solid var(--teal);color:#080c14;border-radius:9px;padding:7px 14px;font-family:var(--font);font-size:12.5px;font-weight:800;cursor:pointer">
           📄 מילוי הוצאות מקובץ אשראי
