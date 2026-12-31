@@ -335,8 +335,8 @@ document.addEventListener('click',e=>{
   if(!t.parentElement.classList.contains('bcol-closed')&&t.parentElement.id==='budget-trend-card'&&typeof chBudget!=='undefined'&&chBudget)chBudget.resize();
 });
 function budgetOpenCard(el){const c=el&&el.closest('.bcol');if(c)c.classList.remove('bcol-closed');}
-// (beta, v=235) calmer budget page on a computer: fewer lines, cards two side by side (styles/main.css bud-v2)
-function budV2On(){return typeof isBeta==='function'&&isBeta();}
+// calmer budget page (beta v=235, all users since v=244): on a computer fewer lines, cards two side by side; profile card folds once answered; "how to upload" guide (styles/main.css bud-v2)
+function budV2On(){return true;}
 function renderBudget(){
   migrateBudget();
   document.body.classList.toggle('bud-v2',budV2On());
