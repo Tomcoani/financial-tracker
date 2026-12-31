@@ -287,21 +287,6 @@ select.htag{appearance:none;-webkit-appearance:none;padding-left:22px;background
 .cf-result.good{background:rgba(66,235,214,.12);border:1px solid var(--teal-border);color:var(--teal);}
 .cf-result.warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:#fcd34d;}
 .cf-result.bad{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;}
-/* (beta, v=240) "לאן הולך החיסכון של החודש?" — cashflow-goals.js renderCfSplit */
-.cf-split{margin-top:12px;background:var(--s2);border:1px solid var(--teal-border);border-radius:12px;padding:14px 16px;text-align:right}
-.cf-split-hd{font-size:14px;font-weight:800;color:var(--white)}
-.cf-split-sub{font-size:12px;color:var(--t3);margin:3px 0 10px;line-height:1.6}
-.cf-split-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)}
-.cf-split-name{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--t1)}
-.cf-split-name small{display:block;font-size:11px;font-weight:500;color:var(--t3)}
-.cf-split-row select{background:var(--s1);border:1px solid var(--border);border-radius:8px;color:var(--t2);font-family:var(--font);font-size:12px;padding:5px 6px;max-width:130px}
-.cf-split-row input{width:110px;flex-shrink:0;background:var(--s1);border:1px solid var(--border);border-radius:8px;color:var(--t1);font-family:var(--font);font-size:13px;padding:7px 10px}
-.cf-split-row input:focus{border-color:var(--teal);outline:none}
-.cf-split-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
-.cf-split-ft span{font-size:12.5px;font-weight:700;color:var(--teal)}
-.cf-split-ft span.neg{color:var(--red)}
-.cf-split-done{font-size:13px;font-weight:700;color:var(--teal)}
-.cf-split-done button{background:none;border:none;color:var(--t2);font-family:var(--font);font-size:12px;text-decoration:underline dotted;cursor:pointer;margin-inline-start:6px}
 
 /* ── PENSION CARDS ── */
 .pen-card{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;}
