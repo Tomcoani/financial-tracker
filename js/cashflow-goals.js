@@ -148,9 +148,6 @@ function cfAllocationHint(){
   return html;
 }
 
-// clearer goal-target wording (beta, v=241)
-function cfSplitOn(){return typeof isBeta==='function'&&isBeta();}
-
 function renderCfFixed(){
   const el=document.getElementById('cf-fixed-expenses');
   if(!el)return;
@@ -402,7 +399,7 @@ function mkGoal(g,i){
     <option value="USD"${val==='USD'?' selected':''}>$</option>
     <option value="EUR"${val==='EUR'?' selected':''}>€</option>
   </select>`;
-  const neededLbl=cfSplitOn()?'כמה כסף אני צריך למטרה הזו סה"כ?':'סכום יעד<span class="q-tip">?<span class="q-popup">כמה כסף סה"כ תצטרך כדי להשיג את המטרה?</span></span>'; // clearer wording (beta, v=240)
+  const neededLbl='כמה כסף אני צריך למטרה הזו סה"כ?'; // clearer wording (all users since v=242)
   const neededBlock=`<div class="mf"><label>${neededLbl}</label>
     <div style="display:flex;gap:6px;align-items:center">
       ${curSel('neededCurrency',g.neededCurrency)}
