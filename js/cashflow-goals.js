@@ -43,9 +43,10 @@ function calcCashFlow(){
   const expenses=fixedTotal+additional;
   const cur=(document.getElementById('cf-currency')?.value)||D.cfCurrency||'ILS';
   const el=document.getElementById('cf-result');
-  if(!balance&&!zero&&!expenses){el.style.display='none';return;}
+  if(!balance&&!zero&&!expenses){el.style.display='none';renderCfSplit(0);return;}
   const available=balance-zero-expenses;
   const availableILS=toILS(available,cur);
+  renderCfSplit(available>0?Math.round(availableILS):0); // "לאן הולך החיסכון" (beta)
   el.style.display='block';
   if(available>0){
     D.monthly=String(availableILS);
@@ -146,6 +147,74 @@ function cfAllocationHint(){
   if(portTotal>0)html+=`<div style="margin-top:8px">💼 בתיק ההשקעות שלך יש כרגע <strong>${fmt(portTotal)}</strong></div>`;
   html+='</div>';
   return html;
+}
+
+// ── "לאן הולך החיסכון של החודש?" (beta, v=240) ──
+// Under the cash-flow result: the active goals, each with an amount box. One click adds the amounts
+// to the goals (into a goal's place of money — "מאיזו השקעה הכסף נלקח"), so the goals stay updated
+// as part of the same monthly step. D.cfSplitLast = {at:'YYYY-MM-DD', avail} stops a double update.
+let _cfSplit={},_cfSplitLoc={},_cfSplitAgain=false;
+function cfSplitOn(){return typeof isBeta==='function'&&isBeta();}
+function _cfSplitGoals(){return (D.goals||[]).map((g,i)=>({g,i})).filter(x=>!x.g.done&&(x.g.name||'').trim());}
+function renderCfSplit(availILS){
+  const el=document.getElementById('cf-split');if(!el)return;
+  const goals=cfSplitOn()&&availILS>0?_cfSplitGoals():[];
+  if(!goals.length){el.innerHTML='';return;}
+  const n=v=>parseFloat(String(v??'').replace(/,/g,''))||0;
+  const last=D.cfSplitLast,month=new Date().toISOString().slice(0,7);
+  if(last&&String(last.at||'').slice(0,7)===month&&!_cfSplitAgain){
+    el.innerHTML=`<div class="cf-split"><div class="cf-split-done">✓ עדכנת את המטרות החודש (${String(last.at).split('-').reverse().slice(0,2).join('/')}).
+      <button type="button" onclick="_cfSplitAgain=true;calcCashFlow()">לחלק שוב</button></div></div>`;
+    return;
+  }
+  const used=goals.reduce((s,x)=>s+n(_cfSplit[x.i]),0),left=availILS-used;
+  const rows=goals.map(({g,i})=>{
+    const cur=g.savedCurrency||'ILS',locs=Array.isArray(g.goalLocs)?g.goalLocs:[];
+    const sv=n(g.saved),nd=n(g.needed);
+    const locSel=locs.length>1?`<select onchange="_cfSplitLoc[${i}]=+this.value" aria-label="לאיזה מקום">
+        ${locs.map((l,li)=>`<option value="${li}"${(_cfSplitLoc[i]||0)===li?' selected':''}>${esc((l.where||'').trim()||'מקום '+(li+1))}</option>`).join('')}</select>`:'';
+    return `<div class="cf-split-row">
+      <span class="cf-split-name">🎯 ${esc(g.name)} <small>${nd>0?fmtCur(sv,cur)+' מתוך '+fmtCur(nd,g.neededCurrency||cur):sv>0?fmtCur(sv,cur):''}</small></span>
+      ${locSel}
+      <input type="number" min="0" placeholder="₪0" value="${_cfSplit[i]||''}" data-no-fmt oninput="_cfSplit[${i}]=this.value;cfSplitLeft(${availILS})"/>
+    </div>`;}).join('');
+  el.innerHTML=`<div class="cf-split">
+    <div class="cf-split-hd">יש לך ${fmt(availILS)} פנויים החודש. לאן הם הולכים?</div>
+    <div class="cf-split-sub">רשמו כמה מהכסף הולך לכל מטרה. מה שלא מחולק למטרות יכול לעבור לתיק ההשקעות.</div>
+    ${rows}
+    <div class="cf-split-ft"><span id="cf-split-left" class="${left<0?'neg':''}">${_cfSplitLeftTxt(left)}</span>
+      <button type="button" class="btnsave" onclick="cfSplitApply(${availILS})">✓ עדכן את המטרות</button></div>
+  </div>`;
+}
+function _cfSplitLeftTxt(left){return left<0?'חילקת '+fmt(-left)+' יותר ממה שפנוי':left>0?'נשאר לחלק: '+fmt(left):'חילקת את כל הסכום ✓';}
+function cfSplitLeft(availILS){
+  const n=v=>parseFloat(String(v??'').replace(/,/g,''))||0;
+  const left=availILS-_cfSplitGoals().reduce((s,x)=>s+n(_cfSplit[x.i]),0);
+  const el=document.getElementById('cf-split-left');if(el){el.textContent=_cfSplitLeftTxt(left);el.className=left<0?'neg':'';}
+}
+function cfSplitApply(availILS){
+  const n=v=>parseFloat(String(v??'').replace(/,/g,''))||0;
+  let cnt=0;
+  _cfSplitGoals().forEach(({g,i})=>{
+    const ils=n(_cfSplit[i]);if(ils<=0)return;
+    const cur=g.savedCurrency||'ILS',per=cur==='ILS'?1:(toILS(1,cur)||1);
+    const amt=Math.round(ils/per*100)/100;
+    if(!Array.isArray(g.goalLocs))g.goalLocs=[];
+    if(!g.goalLocs.length)g.goalLocs.push({where:'',amount:''});
+    const li=Math.min(_cfSplitLoc[i]||0,g.goalLocs.length-1),loc=g.goalLocs[li];
+    loc.amount=String(Math.round((n(loc.amount)+amt)*100)/100);
+    g.saved=String(g.goalLocs.reduce((s,l)=>s+n(l.amount),0)||'');
+    cnt++;
+  });
+  if(!cnt){showToast('לא רשמתם סכום לאף מטרה');return;}
+  D.cfSplitLast={at:new Date().toISOString().slice(0,10),avail:availILS};
+  _cfSplit={};_cfSplitLoc={};_cfSplitAgain=false;
+  touchSection('goals');markDirty();
+  if(typeof renderGoals==='function')renderGoals();
+  if(typeof renderLocsAutoSummary==='function')renderLocsAutoSummary();
+  if(typeof updateLocFooter==='function')updateLocFooter();
+  calcCashFlow();
+  showToast(cnt===1?'המטרה עודכנה ✓':'עודכנו '+cnt+' מטרות ✓');
 }
 
 function renderCfFixed(){
@@ -399,7 +468,8 @@ function mkGoal(g,i){
     <option value="USD"${val==='USD'?' selected':''}>$</option>
     <option value="EUR"${val==='EUR'?' selected':''}>€</option>
   </select>`;
-  const neededBlock=`<div class="mf"><label>סכום יעד<span class="q-tip">?<span class="q-popup">כמה כסף סה"כ תצטרך כדי להשיג את המטרה?</span></span></label>
+  const neededLbl=cfSplitOn()?'כמה כסף אני צריך למטרה הזו סה"כ?':'סכום יעד<span class="q-tip">?<span class="q-popup">כמה כסף סה"כ תצטרך כדי להשיג את המטרה?</span></span>'; // clearer wording (beta, v=240)
+  const neededBlock=`<div class="mf"><label>${neededLbl}</label>
     <div style="display:flex;gap:6px;align-items:center">
       ${curSel('neededCurrency',g.neededCurrency)}
       <input type="number" value="${g.needed||''}" placeholder="0" data-i="${i}" data-f="needed" oninput="gu(this)" onblur="validateNum(this.value,'goalNeeded',this)" style="flex:1"/>
